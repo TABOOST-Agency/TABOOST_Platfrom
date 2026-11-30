@@ -7,7 +7,7 @@
     "Sep 2026",
     "Oct 2026"
   ],
-  "generatedAt": "2026-11-30T18:09:14.258008Z",
+  "generatedAt": "2026-11-30T18:15:20.790613Z",
   "creators": [
     {
       "username": "emileeannmiller",
@@ -1023,7 +1023,7 @@
         5,
         6
       ],
-      "tierCurrent": 4,
+      "tierCurrent": 5,
       "levelHistory": [
         4,
         4,
@@ -2771,7 +2771,7 @@
         7,
         7
       ],
-      "tierCurrent": 6,
+      "tierCurrent": 7,
       "levelHistory": [
         4,
         3,
@@ -3075,7 +3075,7 @@
         5,
         5
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 3,
       "levelHistory": [
         1,
         0,
@@ -6723,7 +6723,7 @@
         1,
         1
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 3,
       "levelHistory": [
         1,
         1,
@@ -9535,7 +9535,7 @@
         1,
         3
       ],
-      "tierCurrent": 3,
+      "tierCurrent": 4,
       "levelHistory": [
         5,
         4,
@@ -9839,7 +9839,7 @@
         6,
         5
       ],
-      "tierCurrent": 5,
+      "tierCurrent": 6,
       "levelHistory": [
         4,
         5,
@@ -10827,7 +10827,7 @@
         7,
         5
       ],
-      "tierCurrent": 4,
+      "tierCurrent": 5,
       "levelHistory": [
         5,
         5,
@@ -22151,7 +22151,7 @@
         7,
         7
       ],
-      "tierCurrent": 5,
+      "tierCurrent": 6,
       "levelHistory": [
         5,
         5,
@@ -23418,7 +23418,7 @@
       ]
     },
     {
-      "username": "jenny.mccown",
+      "username": "jennyfromtheuniverse",
       "diamondsHistory": [
         0.0,
         0.0,
@@ -35907,7 +35907,7 @@
         3,
         2
       ],
-      "tierCurrent": 1,
+      "tierCurrent": 2,
       "levelHistory": [
         3,
         3,
@@ -44115,7 +44115,7 @@
         6,
         8
       ],
-      "tierCurrent": 7,
+      "tierCurrent": 8,
       "levelHistory": [
         5,
         5,
@@ -64483,7 +64483,7 @@
         1,
         3
       ],
-      "tierCurrent": 4,
+      "tierCurrent": 5,
       "levelHistory": [
         0,
         null,
@@ -77530,7 +77530,7 @@
       ]
     },
     {
-      "username": "theashleymichelle",
+      "username": "officialashleymichelle",
       "diamondsHistory": [
         0,
         6097.0,
@@ -100178,7 +100178,7 @@
       ]
     },
     {
-      "username": "exoticvibestt",
+      "username": "exoticvibest",
       "diamondsHistory": [
         0,
         0,
@@ -100963,7 +100963,7 @@
         2,
         5
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 4,
       "levelHistory": [
         null,
         null,
@@ -106410,7 +106410,7 @@
       ]
     },
     {
-      "username": "kelstar999",
+      "username": "kellyandspirit",
       "diamondsHistory": [
         0,
         0,
@@ -108310,7 +108310,7 @@
       ]
     },
     {
-      "username": "pokepack_official",
+      "username": "toronto_rp_yso",
       "diamondsHistory": [
         0,
         0,
@@ -112871,6 +112871,82 @@
     },
     {
       "username": "v1vveee",
+      "diamondsHistory": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "tierHistory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bonusHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "username": "tamaroskyy",
       "diamondsHistory": [
         0,
         0,
