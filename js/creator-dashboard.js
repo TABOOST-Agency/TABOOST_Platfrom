@@ -504,20 +504,22 @@ function updateStats() {
 
 // ============================================================
 // AGENCY CASH BONUS — CLAIM FLOW (US)
-// From the LAST DAY of a qualified month through the 5th of the next month, the
+// From the 1st through the 5th of the month AFTER a qualified month (never before that
+// month is over — Marco, 2026-11-30: creators were claiming on the last day), the
 // "Current Rewards Available" box becomes a "CASHBACK EARNED" claim card showing
 // column AO "Bonus". Claiming writes a create-only Firestore doc
 // cashbackClaims/{uid}_{YYYY-MM} and fires a fire-and-forget email to
 // info@taboost.me via an Apps Script web app. From the 6th through the
 // second-to-last day it shows column AP "LM Bonus" with no claim button
-// (unclaimed bonuses get zeroed in that column by the sheet).
+// (unclaimed bonuses get zeroed in that column by the sheet). The last day of the month is
+// just another closed day: the month isn't over and its figure isn't final yet.
 // ============================================================
 const CASHBACK_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwBvwG6c9gomANeR3UhdqYA7u-USn3JD5mxksNSbeJ73sTBSQ7wcBWNwd0WIBIQm7Na2w/exec';
 const CASHBACK_WEBHOOK_SECRET = 'acc3b343-ea30-459e-9123-da3d3f600ca5'; // client secret is public (like Shop's) — email is notify-only, verify before paying
-const CASHBACK_WINDOW_DAYS = 5;     // claim deadline: the 5th (window opens on the last day of the prior month)
+const CASHBACK_WINDOW_DAYS = 5;     // claim deadline: the 5th (window opens on the 1st, once the month is over)
 // TEMP rollout: treat every day THROUGH this date as if it were inside the claim window, so the
 // box shows now for the first-launch demo. Auto-reverts to the strict window the day after. '' = off.
-const CASHBACK_FORCE_WINDOW_UNTIL = ''; // OFF → strict last-day→5th only (no launch grace period)
+const CASHBACK_FORCE_WINDOW_UNTIL = ''; // OFF → strict 1st→5th only (no launch grace period)
 
 // Resolve a creator's bonus for a given month ('YYYY-MM') from the live snapshot columns.
 // The only place the current/just-closed month's bonus exists is current.csv:
@@ -555,14 +557,13 @@ function resolveMonthBonus(monthYYYYMM, cData) {
 
 function applyCashbackState(myData) {
     window.__bonusHasBonus = false;  // BONUS tab appears only when there's a bonus amount to show
-    window.__bonusClaimLive = false; // claim actionable now (last day → 5th) → tab dot + default-to-BONUS
+    window.__bonusClaimLive = false; // claim actionable now (1st → 5th) → tab dot + default-to-BONUS
     try {
         if (!myData) return;
         const preview = new URLSearchParams(location.search).get('cashbackPreview'); // debug: force state, no Firestore
 
         const now = new Date();
         const day = now.getDate();
-        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(); // 28–31
 
         // The month-end export (dated the last day of the month) is held up for ~2 days into
         // the new month before the new month's data is uploaded — during that hold the just-ended
@@ -575,20 +576,19 @@ function applyCashbackState(myData) {
             + String(prevMonthEnd.getDate()).padStart(2, '0');
         const snapshotIsPrevMonthEnd = !!myData.snapshotDate && myData.snapshotDate === prevMonthEndISO;
 
-        // Claim window = the last day of the month, OR the 1st–5th of the next month, OR while the
-        // live data is still the previous month's month-end snapshot (Marco's hold).
-        let inWindow = day === lastDay || day <= CASHBACK_WINDOW_DAYS || snapshotIsPrevMonthEnd;
+        // Claim window = the 1st–5th of the next month, OR while the live data is still the
+        // previous month's month-end snapshot (Marco's hold). It does NOT open on the last day
+        // of the month: the month isn't over, so the figure isn't final and nothing is owed yet.
+        let inWindow = day <= CASHBACK_WINDOW_DAYS || snapshotIsPrevMonthEnd;
         if (CASHBACK_FORCE_WINDOW_UNTIL) { // TEMP rollout: pretend it's the claim window through the set date
             const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
             if (todayISO <= CASHBACK_FORCE_WINDOW_UNTIL) inWindow = true;
         }
         if (preview !== null) inWindow = true; // ?cashbackPreview — force the window
 
-        // The qualifying month must resolve identically on Jul 31 and on Aug 2 so one claim doc
-        // covers the whole window: on the last day it's the month that's ending, else the prior month.
-        const qm = (day === lastDay)
-            ? new Date(now.getFullYear(), now.getMonth(), 1)
-            : new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        // The qualifying month is always the month that has already ended (the prior month), so
+        // one claim doc covers the whole window and a month can never be claimed while it's running.
+        const qm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         const qualMonth = qm.getFullYear() + '-' + String(qm.getMonth() + 1).padStart(2, '0');
 
         // WHICH COLUMN HOLDS THE CLAIMABLE FIGURE TODAY — read this before changing it:
@@ -615,7 +615,7 @@ function applyCashbackState(myData) {
             bonusAmount = resolveMonthBonus(qualMonth, myData);
         } else {
             // No snapshot date available → fall back to the day-of-month heuristic.
-            const rawAmount = (day === lastDay) ? myData.bonus : myData.lmBonus;
+            const rawAmount = myData.lmBonus;
             bonusAmount = parseFloat((rawAmount || '').toString().replace(/[$,]/g, '')) || 0;
         }
 
@@ -671,7 +671,7 @@ function renderCashbackBox(amount, qualMonth, creatorName, isPreview, inWindow) 
     if (label) label.innerHTML = 'CASHBACK EARNED <button class="tt-btn" onclick="openTooltip(\'cashback\')" aria-label="About the Cash Back Bonus"><i class="fas fa-question" style="font-size:9px;"></i></button>';
     value.textContent = '$' + Math.round(amount).toLocaleString('en-US');
 
-    // Unclaimed: CLAIM button during the last-day→5th window, else a "window closed" note.
+    // Unclaimed: CLAIM button during the 1st→5th window, else a "window closed" note.
     const showUnclaimed = () => {
         if (!inWindow) { footer.innerHTML = cashbackWindowNoteHTML(); return; }
         footer.innerHTML = cashbackClaimBtnHTML();
@@ -779,7 +779,7 @@ function renderAgencyBenefits(myData) {
     applyCashbackState(myData);
 
     // Build the tab strip — SCORE-GATED (Marco's rule): 30+ REWARDS · 70+ BONUS · 90+ BOOST.
-    // Override: during the claim window (last day → 5th) the BONUS tab opens no matter what the
+    // Override: during the claim window (1st → 5th) the BONUS tab opens no matter what the
     // score is, as long as there's an amount to claim — a creator who earned the bonus last month
     // but has since dropped below 70 must still be able to claim it.
     // REWARDS is also the sub-30 fallback so the card is never left empty (it shows 0).
