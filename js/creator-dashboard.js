@@ -504,8 +504,9 @@ function updateStats() {
 
 // ============================================================
 // AGENCY CASH BONUS — CLAIM FLOW (US)
-// From the 1st through the 5th of the month AFTER a qualified month (never before that
-// month is over — Marco, 2026-11-30: creators were claiming on the last day), the
+// Opens once the data's "Last Updated" date is the last day of the month just ended, and
+// runs through the 5th (Marco, 2026-12-01: on the 1st the data was still dated 11/29 and
+// creators were claiming a figure that wasn't final). Never before the month is over. Then the
 // "Current Rewards Available" box becomes a "CASHBACK EARNED" claim card showing
 // column AO "Bonus". Claiming writes a create-only Firestore doc
 // cashbackClaims/{uid}_{YYYY-MM} and fires a fire-and-forget email to
@@ -516,7 +517,7 @@ function updateStats() {
 // ============================================================
 const CASHBACK_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwBvwG6c9gomANeR3UhdqYA7u-USn3JD5mxksNSbeJ73sTBSQ7wcBWNwd0WIBIQm7Na2w/exec';
 const CASHBACK_WEBHOOK_SECRET = 'acc3b343-ea30-459e-9123-da3d3f600ca5'; // client secret is public (like Shop's) — email is notify-only, verify before paying
-const CASHBACK_WINDOW_DAYS = 5;     // claim deadline: the 5th (window opens on the 1st, once the month is over)
+const CASHBACK_WINDOW_DAYS = 5;     // claim deadline: the 5th (opens once the data is dated the last day of the month just ended)
 // TEMP rollout: treat every day THROUGH this date as if it were inside the claim window, so the
 // box shows now for the first-launch demo. Auto-reverts to the strict window the day after. '' = off.
 const CASHBACK_FORCE_WINDOW_UNTIL = ''; // OFF → strict 1st→5th only (no launch grace period)
@@ -555,6 +556,24 @@ function resolveMonthBonus(monthYYYYMM, cData) {
     return parseFloat((raw || '').toString().replace(/[$,]/g, '')) || 0;
 }
 
+// Is the cash bonus claim open? Pure function of today's date and the data's "Last Updated"
+// date (snapshotDate, 'YYYY-MM-DD', from the date column of data/current.csv).
+//   • Data dated BEFORE the last day of the previous month (or unreadable) → closed. The month's
+//     final numbers haven't been uploaded, so nothing is claimable yet. awaitingFinal is true
+//     during the 1st→5th so the box can say "opens once final numbers are in".
+//   • Data dated the last day of the previous month → open, whatever the calendar day (covers
+//     a late upload and Marco's month-end hold).
+//   • Data already rolled into the new month → open through the 5th, closed after.
+function cashbackWindowState(now, snapshotDate) {
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const prevMonthEndISO = iso(new Date(now.getFullYear(), now.getMonth(), 0)); // day 0 = last day of prev month
+    const withinDays = now.getDate() <= CASHBACK_WINDOW_DAYS;
+    const snap = /^\d{4}-\d{2}-\d{2}$/.test(snapshotDate || '') ? snapshotDate : '';
+    if (!snap || snap < prevMonthEndISO) return { inWindow: false, awaitingFinal: withinDays };
+    if (snap === prevMonthEndISO) return { inWindow: true, awaitingFinal: false };
+    return { inWindow: withinDays, awaitingFinal: false };
+}
+
 function applyCashbackState(myData) {
     window.__bonusHasBonus = false;  // BONUS tab appears only when there's a bonus amount to show
     window.__bonusClaimLive = false; // claim actionable now (1st → 5th) → tab dot + default-to-BONUS
@@ -565,26 +584,19 @@ function applyCashbackState(myData) {
         const now = new Date();
         const day = now.getDate();
 
-        // The month-end export (dated the last day of the month) is held up for ~2 days into
-        // the new month before the new month's data is uploaded — during that hold the just-ended
-        // month is final and claimable but not yet rolled. Detect that data state directly: a
-        // snapshot dated the LAST DAY OF THE PREVIOUS MONTH means "claim is open", regardless of
-        // the calendar day (so the button doesn't slam shut on the 5th if the upload runs late).
-        const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0); // day 0 = last day of prev month
-        const prevMonthEndISO = prevMonthEnd.getFullYear() + '-'
-            + String(prevMonthEnd.getMonth() + 1).padStart(2, '0') + '-'
-            + String(prevMonthEnd.getDate()).padStart(2, '0');
-        const snapshotIsPrevMonthEnd = !!myData.snapshotDate && myData.snapshotDate === prevMonthEndISO;
-
-        // Claim window = the 1st–5th of the next month, OR while the live data is still the
-        // previous month's month-end snapshot (Marco's hold). It does NOT open on the last day
-        // of the month: the month isn't over, so the figure isn't final and nothing is owed yet.
-        let inWindow = day <= CASHBACK_WINDOW_DAYS || snapshotIsPrevMonthEnd;
+        // [RULE] The claim keys off the data's "Last Updated" date, not the calendar alone.
+        // It opens only once the live data is dated the LAST DAY OF THE PREVIOUS MONTH (or
+        // later). Until that upload lands the month's figure isn't final, so on the 1st with
+        // data still dated e.g. 11/29 there is NO claim button. See cashbackWindowState().
+        const win = cashbackWindowState(now, myData.snapshotDate);
+        let inWindow = win.inWindow;
+        let awaitingFinal = win.awaitingFinal;
         if (CASHBACK_FORCE_WINDOW_UNTIL) { // TEMP rollout: pretend it's the claim window through the set date
             const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
             if (todayISO <= CASHBACK_FORCE_WINDOW_UNTIL) inWindow = true;
         }
-        if (preview !== null) inWindow = true; // ?cashbackPreview — force the window
+        if (inWindow) awaitingFinal = false;
+        if (preview !== null) { inWindow = true; awaitingFinal = false; } // ?cashbackPreview — force the window
 
         // The qualifying month is always the month that has already ended (the prior month), so
         // one claim doc covers the whole window and a month can never be claimed while it's running.
@@ -632,7 +644,7 @@ function applyCashbackState(myData) {
         const creatorName = myData.username || myData.name || 'Creator';
         // Treat an admin/test preview as a preview too — no Firestore write, email marked [TEST].
         const isPreviewRender = preview !== null || window.__adminPreviewActive === true;
-        renderCashbackBox(bonusAmount, qualMonth, creatorName, isPreviewRender, inWindow);
+        renderCashbackBox(bonusAmount, qualMonth, creatorName, isPreviewRender, inWindow, awaitingFinal);
     } catch (e) {
         console.warn('cashback state error:', e);
     }
@@ -651,6 +663,13 @@ function cashbackClaimedHTML(data) {
 }
 
 // Out-of-window + unclaimed → the deadline has passed (the in-window branch never calls this).
+// 1st→5th but the month-end data isn't uploaded yet → not claimable until it is.
+function cashbackAwaitingFinalHTML(qualMonth) {
+    const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const m = names[parseInt(String(qualMonth).split('-')[1], 10) - 1] || 'last month';
+    return `<span style="color:#888;font-size:12px;">Claim opens once ${m}'s final numbers are in</span>`;
+}
+
 function cashbackWindowNoteHTML() {
     return `<span style="color:#888;font-size:12px;">Claim window closed</span>`;
 }
@@ -660,7 +679,7 @@ function cashbackNoBonusHTML() {
     return `<span style="color:#888;font-size:12px;">No cash bonus earned last month</span>`;
 }
 
-function renderCashbackBox(amount, qualMonth, creatorName, isPreview, inWindow) {
+function renderCashbackBox(amount, qualMonth, creatorName, isPreview, inWindow, awaitingFinal) {
     // BONUS pane = the claim box: the bonus amount (AP "LM Bonus", except on the last day of
     // the month when AO "Bonus" is the settled figure) + claim/claimed state.
     const label = document.getElementById('ab_bonusClaimLabel'); // legacy; label now lives in shared #ab_activeLabel
@@ -673,7 +692,7 @@ function renderCashbackBox(amount, qualMonth, creatorName, isPreview, inWindow) 
 
     // Unclaimed: CLAIM button during the 1st→5th window, else a "window closed" note.
     const showUnclaimed = () => {
-        if (!inWindow) { footer.innerHTML = cashbackWindowNoteHTML(); return; }
+        if (!inWindow) { footer.innerHTML = awaitingFinal ? cashbackAwaitingFinalHTML(qualMonth) : cashbackWindowNoteHTML(); return; }
         footer.innerHTML = cashbackClaimBtnHTML();
         const btn = document.getElementById('cashbackClaimBtn');
         if (btn) btn.onclick = () => handleCashbackClaim(amount, qualMonth, creatorName, isPreview);
