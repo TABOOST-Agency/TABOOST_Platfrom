@@ -3,6 +3,7 @@
     "js-yaml": "^4.1.1"
   },
   "scripts": {
-    "claims-report": "bun scripts/claims-report.ts"
+    "claims-report": "bun scripts/claims-report.ts",
+    "test": "bun test"
   }
 }
