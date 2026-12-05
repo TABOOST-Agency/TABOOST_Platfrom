@@ -363,6 +363,7 @@ function updateProfile(user) {
         'dylan': 'https://discord.com/users/1423031551515430924',
         'levi': 'https://discord.com/users/463575386010157057',
         'genie': 'https://discord.com/users/1412694021310124072',
+        'diego': 'https://discord.com/users/1577171528674705538',
         'marco': 'sms:13235787155',  // Marco uses SMS
         // Add more managers here
     };
