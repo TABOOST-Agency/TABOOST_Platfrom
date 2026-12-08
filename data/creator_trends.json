@@ -7,7 +7,7 @@
     "Oct 2026",
     "Nov 2026"
   ],
-  "generatedAt": "2026-12-07T18:09:23.028018Z",
+  "generatedAt": "2026-12-08T17:44:51.002342Z",
   "creators": [
     {
       "username": "emileeannmiller",
@@ -978,7 +978,7 @@
         1333.12,
         0.0,
         150.0,
-        550.84
+        600.84
       ],
       "daysHistory": [
         24,
@@ -1530,7 +1530,7 @@
       ]
     },
     {
-      "username": "roostersworld4",
+      "username": "roostersworld98",
       "diamondsHistory": [
         20277.0,
         6827.0,
@@ -2771,7 +2771,7 @@
         7,
         7
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 3,
       "levelHistory": [
         3,
         2,
@@ -3126,7 +3126,7 @@
       ]
     },
     {
-      "username": "mortgagemagicmike",
+      "username": "mikeafterhours850",
       "diamondsHistory": [
         4864.0,
         1331.0,
@@ -3455,7 +3455,7 @@
         9,
         7
       ],
-      "tierCurrent": 4,
+      "tierCurrent": 5,
       "levelHistory": [
         5,
         5,
@@ -6419,7 +6419,7 @@
         6,
         6
       ],
-      "tierCurrent": 3,
+      "tierCurrent": 4,
       "levelHistory": [
         5,
         5,
@@ -6450,7 +6450,7 @@
         460.76,
         0.0,
         544.48,
-        0.0
+        316.96
       ],
       "daysHistory": [
         24,
@@ -9915,7 +9915,7 @@
         5,
         5
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 3,
       "levelHistory": [
         5,
         3,
@@ -17363,7 +17363,7 @@
         5,
         5
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 4,
       "levelHistory": [
         3,
         1,
@@ -23519,7 +23519,7 @@
         5,
         6
       ],
-      "tierCurrent": 4,
+      "tierCurrent": 5,
       "levelHistory": [
         5,
         5,
@@ -53190,7 +53190,7 @@
         0.0,
         0.0,
         0.0,
-        0.0
+        50.0
       ],
       "daysHistory": [
         0,
@@ -66991,7 +66991,7 @@
         4,
         4
       ],
-      "tierCurrent": 1,
+      "tierCurrent": 2,
       "levelHistory": [
         4,
         3,
@@ -71886,7 +71886,7 @@
         0.0,
         0.0,
         0.0,
-        0.0
+        50.0
       ],
       "daysHistory": [
         5,
@@ -81026,7 +81026,7 @@
       ]
     },
     {
-      "username": "selectyourinktattoos",
+      "username": "#N/A",
       "diamondsHistory": [
         0,
         5217.0,
@@ -113175,6 +113175,82 @@
     },
     {
       "username": "mossroomie",
+      "diamondsHistory": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "tierHistory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bonusHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "username": "andrew242410",
       "diamondsHistory": [
         0,
         0,
