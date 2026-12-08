@@ -7,7 +7,7 @@
     "Oct 2026",
     "Nov 2026"
   ],
-  "generatedAt": "2026-12-08T17:44:51.109742Z",
+  "generatedAt": "2026-12-08T17:45:14.702003Z",
   "creators": [
     {
       "username": "stiansings",
@@ -111,7 +111,7 @@
         4,
         4
       ],
-      "tierCurrent": 1,
+      "tierCurrent": 2,
       "levelHistory": [
         4,
         3,
@@ -1302,7 +1302,7 @@
       ]
     },
     {
-      "username": "dec28253",
+      "username": "novix_bestbrand",
       "diamondsHistory": [
         0,
         0,
@@ -1682,7 +1682,7 @@
       ]
     },
     {
-      "username": "danleesmith2",
+      "username": "dan_l_s",
       "diamondsHistory": [
         0,
         0,
@@ -3631,6 +3631,82 @@
         30.88,
         12.52,
         21.21
+      ],
+      "bonusHistory": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "username": "#N/A",
+      "diamondsHistory": [
+        0,
+        0,
+        0,
+        0,
+        4130.0,
+        0.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        -100.0
+      ],
+      "tierHistory": [
+        null,
+        null,
+        null,
+        null,
+        1,
+        1
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        null,
+        2,
+        null
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        13.94,
+        0.0
       ],
       "bonusHistory": [
         0,
@@ -21898,7 +21974,7 @@
       ]
     },
     {
-      "username": "erincosgrove26",
+      "username": "erin_15021983",
       "diamondsHistory": [
         0,
         0.0,
@@ -31064,6 +31140,82 @@
         0.0,
         0.0,
         0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bonusHistory": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "username": "angloidz",
+      "diamondsHistory": [
+        0.0,
+        0.0,
+        30.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        -100.0,
+        0,
+        0
+      ],
+      "tierHistory": [
+        null,
+        null,
+        1,
+        1,
+        1,
+        1
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.1,
         0.0,
         0.0,
         0.0
