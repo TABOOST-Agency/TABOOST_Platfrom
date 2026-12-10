@@ -7,7 +7,7 @@
     "Oct 2026",
     "Nov 2026"
   ],
-  "generatedAt": "2026-12-10T19:29:17.921387Z",
+  "generatedAt": "2026-12-10T19:29:37.066669Z",
   "creators": [
     {
       "username": "stiansings",
@@ -7230,7 +7230,7 @@
       ]
     },
     {
-      "username": "youdontknowmexx303",
+      "username": "itsnotwhoyouthinkitis86",
       "diamondsHistory": [
         0,
         0,
@@ -39378,6 +39378,82 @@
       ]
     },
     {
+      "username": "katie.lee03",
+      "diamondsHistory": [
+        0,
+        0,
+        0,
+        0,
+        3970.0,
+        0.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        -100.0
+      ],
+      "tierHistory": [
+        null,
+        null,
+        null,
+        null,
+        1,
+        1
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        null,
+        4,
+        null
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        13.4,
+        0.0
+      ],
+      "bonusHistory": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
       "username": "uzzyexplorer",
       "diamondsHistory": [
         0,
@@ -45027,7 +45103,7 @@
         null,
         1
       ],
-      "tierCurrent": 1,
+      "tierCurrent": 2,
       "levelHistory": [
         null,
         null,
