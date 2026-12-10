@@ -7,7 +7,7 @@
     "Oct 2026",
     "Nov 2026"
   ],
-  "generatedAt": "2026-12-10T19:28:55.220996Z",
+  "generatedAt": "2026-12-10T19:29:17.839448Z",
   "creators": [
     {
       "username": "emileeannmiller",
@@ -719,7 +719,7 @@
         1,
         1
       ],
-      "tierCurrent": 1,
+      "tierCurrent": 2,
       "levelHistory": [
         5,
         5,
@@ -2543,7 +2543,7 @@
         8,
         8
       ],
-      "tierCurrent": 6,
+      "tierCurrent": 7,
       "levelHistory": [
         5,
         5,
@@ -7559,7 +7559,7 @@
         7,
         7
       ],
-      "tierCurrent": 4,
+      "tierCurrent": 5,
       "levelHistory": [
         4,
         4,
@@ -9307,7 +9307,7 @@
         7,
         5
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 3,
       "levelHistory": [
         4,
         3,
@@ -9383,7 +9383,7 @@
         3,
         4
       ],
-      "tierCurrent": 1,
+      "tierCurrent": 2,
       "levelHistory": [
         3,
         3,
@@ -9915,7 +9915,7 @@
         5,
         5
       ],
-      "tierCurrent": 3,
+      "tierCurrent": 4,
       "levelHistory": [
         5,
         3,
@@ -10827,7 +10827,7 @@
         5,
         5
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 3,
       "levelHistory": [
         5,
         5,
@@ -10979,7 +10979,7 @@
         6,
         6
       ],
-      "tierCurrent": 4,
+      "tierCurrent": 5,
       "levelHistory": [
         5,
         5,
@@ -29872,82 +29872,6 @@
         0,
         0,
         0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "username": "aftonsalas",
-      "diamondsHistory": [
-        0.0,
-        316.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "growthRates": [
-        0,
-        0,
-        -100.0,
-        0,
-        0,
-        0
-      ],
-      "tierHistory": [
-        1,
-        1,
-        1,
-        1,
-        1,
-        1
-      ],
-      "tierCurrent": 1,
-      "levelHistory": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "rewardsHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "revenueHistory": [
-        0.0,
-        1.42,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "bonusHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "daysHistory": [
-        0,
-        5,
-        0,
-        0,
-        0,
-        0
-      ],
-      "hoursHistory": [
-        0,
-        17,
-        1,
         0,
         0,
         0
@@ -105647,6 +105571,82 @@
         0,
         3,
         3
+      ]
+    },
+    {
+      "username": "jay_4pay",
+      "diamondsHistory": [
+        0,
+        0,
+        0,
+        0,
+        49455.0,
+        319874.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        546.8
+      ],
+      "tierHistory": [
+        null,
+        null,
+        null,
+        null,
+        1,
+        4
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        null,
+        5,
+        5
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        222.55,
+        1439.43
+      ],
+      "bonusHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        9,
+        30
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        40,
+        170
       ]
     },
     {
