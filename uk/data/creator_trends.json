@@ -7,7 +7,7 @@
     "Oct 2026",
     "Nov 2026"
   ],
-  "generatedAt": "2026-12-16T18:09:00.256319Z",
+  "generatedAt": "2026-12-16T18:09:27.160723Z",
   "creators": [
     {
       "username": "stiansings",
@@ -111,7 +111,7 @@
         4,
         4
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 3,
       "levelHistory": [
         4,
         3,
@@ -24938,7 +24938,7 @@
       ]
     },
     {
-      "username": "shaylawrence4",
+      "username": "23clancyy",
       "diamondsHistory": [
         0.0,
         0.0,
@@ -36186,6 +36186,82 @@
       ]
     },
     {
+      "username": "noah.cc28",
+      "diamondsHistory": [
+        0,
+        0,
+        0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        0,
+        -100.0,
+        0
+      ],
+      "tierHistory": [
+        null,
+        null,
+        null,
+        1,
+        1,
+        1
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.01,
+        0.0,
+        0.0
+      ],
+      "bonusHistory": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
       "username": "l0la.ugc",
       "diamondsHistory": [
         0.0,
@@ -41202,7 +41278,7 @@
       ]
     },
     {
-      "username": "babbleq",
+      "username": "oamenifaracaracter",
       "diamondsHistory": [
         0,
         0,
