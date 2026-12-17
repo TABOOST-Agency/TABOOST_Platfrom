@@ -97,6 +97,7 @@ section h2 .sp{flex:1}
 @keyframes in{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 @media (max-width:700px){#watchBody{grid-template-columns:1fr}.big-score span{font-size:42px}}
+.addrw .fl{font-size:12px;color:var(--mute);margin-bottom:-4px}.addrw .fl b{color:var(--pink)}
 .addrw{margin-top:14px}.addrw form{display:grid;gap:8px;margin-top:8px}.addrw input,.addrw textarea{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font:inherit}.addrw button.go{cursor:pointer;border:0}
 
 /* ── TABOOST look: matches the creator dashboard (black, #1a1a1a cards, hot-pink accent, uppercase labels) ── */
@@ -179,6 +180,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 <div class="wrap" id="app" style="display:none">
   <header>
     <h1>Manager Hub <small><span id="who">Loading…</span> · <span id="stamp"></span></small></h1>
+    <button class="hb" id="recruitBtn" title="Send a new recruit to Levi">+ Add Recruit</button>
     <button class="hb" id="bell" title="Milestone watch">🔔<span id="bellN" style="display:none">0</span></button>
     <a class="hb" id="agentLink" href="agent-dashboard.html" style="color:inherit;text-decoration:none;display:none">Agent page</a>
     <button class="hb" id="logoutBtn">Lock</button>
@@ -208,7 +210,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 <div id="modalBg"><div id="modal" role="dialog" aria-modal="true"></div></div>
 <div id="toasts" aria-live="polite"></div>
 
-<script src="js/manager-hub.js?v=202611092234"></script>
+<script src="js/manager-hub.js?v=202612171800"></script>
 <div id="gate"><form id="gateForm"><h2>Manager Hub</h2><p>Enter the team passcode</p><input type="password" id="gatePw" autocomplete="off" autofocus placeholder="Passcode"><button type="submit">Unlock</button><p id="gateErr"></p></form></div>
 <script>
 // Shared team passcode (SHA-256 hash only). Soft lock: the data shown is already public CSV.
