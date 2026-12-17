@@ -7,7 +7,7 @@
     "Oct 2026",
     "Nov 2026"
   ],
-  "generatedAt": "2026-12-17T23:05:01.125140Z",
+  "generatedAt": "2026-12-17T23:05:32.168951Z",
   "creators": [
     {
       "username": "stiansings",
@@ -6519,82 +6519,6 @@
         0.0,
         1.45,
         0.19
-      ],
-      "bonusHistory": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "daysHistory": [
-        -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        -1
-      ],
-      "hoursHistory": [
-        -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        -1
-      ]
-    },
-    {
-      "username": "flixisking",
-      "diamondsHistory": [
-        0,
-        0,
-        0,
-        0,
-        1426.0,
-        104.0
-      ],
-      "growthRates": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        -92.7
-      ],
-      "tierHistory": [
-        null,
-        null,
-        null,
-        null,
-        1,
-        1
-      ],
-      "tierCurrent": 1,
-      "levelHistory": [
-        null,
-        null,
-        null,
-        null,
-        0,
-        null
-      ],
-      "rewardsHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "revenueHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        4.81,
-        0.35
       ],
       "bonusHistory": [
         0,
