@@ -209,8 +209,17 @@
     return m;
   }
 
+  // "@Some.Name", " some.name ", "https://www.tiktok.com/@some.name?lang=en" -> "some.name"; '' if not a valid handle.
+  function normalizeHandle(raw) {
+    var h = String(raw == null ? '' : raw).trim();
+    var m = h.match(/tiktok\.com\/@([^/?#\s]+)/i);
+    if (m) h = m[1];
+    h = h.replace(/^@+/, '').trim().toLowerCase();
+    return /^[a-z0-9._]{2,24}$/.test(h) ? h : '';
+  }
+
   var core = {
-    parseCsv: parseCsv, parseCreators: parseCreators, milestonesFor: milestonesFor,
+    parseCsv: parseCsv, normalizeHandle: normalizeHandle, parseCreators: parseCreators, milestonesFor: milestonesFor,
     snapshotOf: snapshotOf, signature: signature, managerNames: managerNames,
     BIG_SCORES: BIG_SCORES, ALL_SCORES: ALL_SCORES
   };
@@ -356,6 +365,7 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
     $('bell').addEventListener('click', function () { $('watch').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    $('recruitBtn').addEventListener('click', openRecruit);
   }
 
   function currentRows() {
@@ -516,6 +526,36 @@
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) throw new Error(j.error || 'failed');
       msg.textContent = 'Sent ✓'; $('rwText').value = ''; $('rwNote').value = ''; btn.disabled = false;
+    }).catch(function (err) { msg.textContent = 'Failed to send (' + err.message + ') — try again'; btn.disabled = false; });
+  }
+
+  /* ───────────── Add Recruit (emails Levi via the same Apps Script webhook) ───────────── */
+  function openRecruit() {
+    $('modal').innerHTML =
+      '<button class="x" data-close aria-label="Close">×</button>' +
+      '<h2>Add Recruit</h2><p class="sub">Sends the creator to Levi.</p>' +
+      '<div class="addrw"><form id="rcForm" novalidate>' +
+      '<label class="fl" for="rcHandle">TikTok @ <b>*</b></label>' +
+      '<input id="rcHandle" maxlength="80" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false" required>' +
+      '<label class="fl" for="rcCode">Invite Code <small>(optional)</small></label>' +
+      '<input id="rcCode" maxlength="40" placeholder="Invite code" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+      '<button type="submit" class="go" id="rcSend">Send to Levi</button><p id="rcMsg" class="sub"></p></form></div>';
+    $('modalBg').classList.add('open');
+    $('rcHandle').focus();
+    $('rcForm').onsubmit = function (e) { e.preventDefault(); sendRecruit(); };
+  }
+  function sendRecruit() {
+    var btn = $('rcSend'), msg = $('rcMsg');
+    var handle = normalizeHandle($('rcHandle').value), code = $('rcCode').value.trim();
+    if (!handle) { msg.textContent = 'Enter a valid TikTok @ (letters, numbers, . or _)'; $('rcHandle').focus(); return; }
+    btn.disabled = true; msg.textContent = 'Sending…';
+    fetch(REWARD_WEBHOOK_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ type: 'recruit', secret: REWARD_WEBHOOK_SECRET, handle: handle,
+        inviteCode: code, addedBy: viewLabel(S.viewing) })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || 'failed');
+      msg.textContent = 'Sent @' + handle + ' to Levi ✓'; $('rcHandle').value = ''; $('rcCode').value = ''; btn.disabled = false;
     }).catch(function (err) { msg.textContent = 'Failed to send (' + err.message + ') — try again'; btn.disabled = false; });
   }
   function closeModal() { $('modalBg').classList.remove('open'); }

@@ -1,7 +1,10 @@
 // ============================================================================
 // AGENCY CASH BONUS — CLAIM EMAIL (Google Apps Script web app)
 // Emails info@taboost.me when a creator taps "CLAIM BONUS" on the Live
-// creator dashboard (live.taboost.me). Mirrors TABOOST-Shop/scripts/tap-bonus-email.gs.
+// creator dashboard (live.taboost.me). Also handles Manager Hub posts:
+//   type 'reward'  → emails info@ + Levi;  type 'recruit' → emails Levi.
+// After editing, redeploy: Deploy ▸ Manage deployments ▸ edit ▸ Version: New
+// version (keeps the same /exec URL). Mirrors TABOOST-Shop/scripts/tap-bonus-email.gs.
 //
 // DEPLOY (Marco):
 //   1. Open script.google.com → New project → paste this file.
@@ -55,6 +58,20 @@ function doPost(e) {
         'A manager added a reward on the manager dashboard.\n\nCreator: ' + rc +
         '\nReward:  ' + (body.reward || '') + '\nNote:    ' + (body.note || '') +
         '\nAdded by: ' + (body.addedBy || '') + '\nWhen:    ' + new Date().toString());
+      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (body.type === 'recruit') {
+      var handle = (body.handle || '').toString().trim().replace(/^@+/, '').toLowerCase();
+      if (!/^[a-z0-9._]{2,24}$/.test(handle)) {
+        return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'invalid handle' })).setMimeType(ContentService.MimeType.JSON);
+      }
+      var code = (body.inviteCode || '').toString().trim().slice(0, 40);
+      MailApp.sendEmail('levi@taboost.me', 'New Recruit: @' + handle + (code ? ' (code ' + code + ')' : ''),
+        'A manager added a recruit on the Manager Hub.\n\nTikTok:      @' + handle +
+        '\nProfile:     https://www.tiktok.com/@' + handle +
+        '\nInvite code: ' + (code || '(none)') +
+        '\nAdded by:    ' + (body.addedBy || '') + '\nWhen:        ' + new Date().toString());
       return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
     }
 
