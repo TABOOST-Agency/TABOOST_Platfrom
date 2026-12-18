@@ -30,7 +30,7 @@ svg{flex:none}
 /* header */
 header{display:flex;align-items:center;gap:12px;padding:20px 0 4px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand img{height:24px;width:auto;display:block}
+.brand img{height:30px;width:30px;border-radius:8px;display:block}
 .brand i{width:1px;height:18px;background:var(--line2)}
 .brand h1{margin:0;font-size:15px;font-weight:600;color:var(--soft);white-space:nowrap;letter-spacing:-.1px}
 .actions{display:flex;align-items:center;gap:8px;margin-left:auto}
@@ -184,7 +184,7 @@ section{margin-top:40px}
 /* passcode gate */
 #gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;padding:16px}
 #gateForm{display:grid;gap:12px;width:min(340px,100%);text-align:center}
-#gateForm img{height:34px;width:auto;margin:0 auto 18px}
+#gateForm img{height:56px;width:56px;border-radius:14px;margin:0 auto 18px}
 #gateForm h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.3px}
 #gateForm p{margin:0;color:var(--mute);font-size:14px}
 #gateErr{color:#ff6b9a!important;min-height:1.2em}
@@ -204,7 +204,7 @@ section{margin-top:40px}
   .wrap{padding:0 16px calc(72px + env(safe-area-inset-bottom))}
   header{padding:14px 0 2px;gap:8px}
   .brand{gap:9px}
-  .brand img{height:19px}
+  .brand img{height:26px;width:26px;border-radius:7px}
   .brand i{height:15px}
   .brand h1{font-size:14px}
   .actions{gap:6px}
@@ -249,7 +249,7 @@ section{margin-top:40px}
 <body>
 <div class="wrap" id="app" style="display:none">
   <header>
-    <div class="brand"><img src="images/taboost-wordmark.jpg" alt="TABOOST"><i></i><h1>Manager Hub</h1></div>
+    <div class="brand"><img src="images/taboost-genie.jpg" alt="TABOOST"><i></i><h1>Manager Hub</h1></div>
     <div class="actions">
       <button class="hb ic" id="bell" title="Milestones" aria-label="Milestones"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="bellN" style="display:none">0</span></button>
       <a class="hb" id="agentLink" href="agent-dashboard.html" style="display:none">Agent page</a>
@@ -298,8 +298,8 @@ section{margin-top:40px}
 <div id="modalBg"><div id="modal" role="dialog" aria-modal="true"></div></div>
 <div id="toasts" aria-live="polite"></div>
 
-<script src="js/manager-hub.js?v=202612180100"></script>
-<div id="gate"><form id="gateForm"><img src="images/taboost-wordmark.jpg" alt="TABOOST"><h2>Manager Hub</h2><p>Enter the team passcode</p><input type="password" id="gatePw" autocomplete="off" autofocus placeholder="Passcode"><button type="submit">Unlock</button><p id="gateErr"></p></form></div>
+<script src="js/manager-hub.js?v=202612180200"></script>
+<div id="gate"><form id="gateForm"><img src="images/taboost-genie.jpg" alt="TABOOST"><h2>Manager Hub</h2><p>Enter the team passcode</p><input type="password" id="gatePw" autocomplete="off" autofocus placeholder="Passcode"><button type="submit">Unlock</button><p id="gateErr"></p></form></div>
 <script>
 // Shared team passcode (SHA-256 hash only). Soft lock: the data shown is already public CSV.
 var PASS_HASH='c3beb9f3597f62f0a64673591c36e4802f55551e5ef65f5611f47993abfcab0e', LS='mh_unlocked_v1';

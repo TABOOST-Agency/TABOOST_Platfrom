@@ -215,11 +215,12 @@
     return S.all.filter(function (c) {
       if (t && name === 'OTHER') return !isTeam(c, TEAM_ALIASES);
       if (t) return isTeam(c, t.alias);
-      return name === '*' ? c.managers.length > 0 : (c.managers.indexOf(name) >= 0 || c.recruiter === name);
+      return name === '*' ? true : (c.managers.indexOf(name) >= 0 || c.recruiter === name);
     });
   }
-  function viewLabel(k) { var t = teamOf(k); return t ? t.label : (k === '*' ? 'Everyone' : title(k)); }
-  function showsManager() { return S.viewing === '*' || (S.viewing === 'OTHER' && !S.filters.agent); }
+  function viewLabel(k) { var t = teamOf(k); return t ? t.label : (k === '*' ? 'All' : title(k)); }
+  function pickerTab() { return S.viewing === 'OTHER' || S.viewing === '*'; }
+  function showsManager() { return pickerTab() && !S.filters.agent; }
 
   function bestMilestone(items) { return items.length ? items[0] : null; }
 
@@ -292,7 +293,7 @@
   function renderSwitcher(names) {
     var el = $('switcher');
     if (!S.canSwitch) { el.innerHTML = ''; el.style.display = 'none'; return; }
-    var chips = TEAM.map(function (t) { return t.key; });
+    var chips = TEAM.map(function (t) { return t.key; }).concat('*'); // All = every creator on the sheet
     el.innerHTML = chips.map(function (n) {
       return '<button class="chip' + (S.viewing === n ? ' on' : '') + '" data-mgr="' + esc(n) + '"' + (S.viewing === n ? ' aria-current="true"' : '') + '>' +
         esc(viewLabel(n)) + ' <b>' + rosterFor(n).length + '</b></button>';
@@ -307,12 +308,12 @@
     };
   }
 
-  // Other tab: pick one outside agent (ambassador) to see only their creators.
+  // Other and All tabs: pick one agent (ambassador) to see only their creators.
   function renderAgentSelect() {
     var sel = $('agentSel');
-    if (S.viewing !== 'OTHER') { sel.hidden = true; return; }
+    if (!pickerTab()) { sel.hidden = true; return; }
     var counts = {};
-    rosterFor('OTHER').forEach(function (c) { c.managers.forEach(function (m) { counts[m] = (counts[m] || 0) + 1; }); });
+    rosterFor(S.viewing).forEach(function (c) { c.managers.forEach(function (m) { counts[m] = (counts[m] || 0) + 1; }); });
     var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
     sel.innerHTML = '<option value="">All agents</option>' + names.map(function (n) {
       return '<option value="' + esc(n) + '"' + (S.filters.agent === n ? ' selected' : '') + '>' + esc(title(n)) + ' (' + counts[n] + ')</option>';
@@ -344,7 +345,7 @@
 
   function currentRows() {
     var roster = rosterFor(S.viewing);
-    if (S.viewing === 'OTHER' && S.filters.agent) roster = roster.filter(function (c) { return c.managers.indexOf(S.filters.agent) >= 0; });
+    if (pickerTab() && S.filters.agent) roster = roster.filter(function (c) { return c.managers.indexOf(S.filters.agent) >= 0; });
     if (S.filters.activeOnly) roster = roster.filter(function (c) { return c.active; });
     var rows = computeAll(roster);
     rows.forEach(function (r) { S.byUser[r.c.user.toLowerCase()] = r; });
@@ -356,7 +357,7 @@
     var rows = currentRows();
     S.rows = rows;
     var name = viewLabel(S.viewing);
-    $('who').textContent = S.viewing === '*' ? name : S.viewing === 'OTHER' ? (S.filters.agent ? title(S.filters.agent) + "'s creators" : 'Other agents\u2019 creators') : name + "'s creators";
+    $('who').textContent = pickerTab() && S.filters.agent ? title(S.filters.agent) + "'s creators" : S.viewing === '*' ? 'All creators' : S.viewing === 'OTHER' ? 'Other agents\u2019 creators' : name + "'s creators";
     $('stamp').textContent = 'Sheet ' + (S.stamp || '?') + (S.baselineDate ? ' · changes since ' + niceDate(S.baselineDate) : '');
     renderStats(rows);
     renderWatch();
