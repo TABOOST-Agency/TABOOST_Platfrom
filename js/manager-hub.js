@@ -1,4 +1,4 @@
-/* Manager Hub — roster + milestone watch for managers (Dylan, Levi, …) and Marco.
+/* Manager Hub — roster + milestone watch for managers (Diego, Levi, …) and Marco.
  * Reads data/current.csv only (same file the creator dashboard + agent page use).
  * Pure logic lives in window.ManagerHub.core so it can be unit-tested in node.
  * Auth/role gating is done by manager-dashboard.html, which calls ManagerHub.init().
@@ -218,9 +218,22 @@
     return /^[a-z0-9._]{2,24}$/.test(h) ? h : '';
   }
 
+  /* ───────────── Team (switcher tabs) ───────────── */
+  // Live team shown in the switcher (key -> label + sheet-name aliases). OTHER = everyone not on this team.
+  // Dylan's creators were handed to Diego (Dec 2026): any row still saying DYLAN shows under Diego.
+  var TEAM = [
+    { key: 'MARCO', label: 'Marco', alias: ['MARCO'] }, { key: 'SKYLER', label: 'Skyler', alias: ['SKYLER'] },
+    { key: 'LEVI', label: 'Levi', alias: ['LEVI'] }, { key: 'DIEGO', label: 'Diego', alias: ['DIEGO', 'DYLAN'] },
+    { key: 'OTHER', label: 'Other', alias: [] }
+  ];
+  var TEAM_ALIASES = [].concat.apply([], TEAM.map(function (t) { return t.alias; }));
+  function teamOf(key) { return TEAM.filter(function (t) { return t.key === key; })[0]; }
+  function isTeam(c, aliases) { return c.managers.some(function (m) { return aliases.indexOf(m) >= 0; }) || aliases.indexOf(c.recruiter) >= 0; }
+
   var core = {
     parseCsv: parseCsv, normalizeHandle: normalizeHandle, parseCreators: parseCreators, milestonesFor: milestonesFor,
     snapshotOf: snapshotOf, signature: signature, managerNames: managerNames,
+    TEAM: TEAM, teamOf: teamOf, isTeam: isTeam,
     BIG_SCORES: BIG_SCORES, ALL_SCORES: ALL_SCORES
   };
   root.ManagerHub = { core: core };
@@ -240,15 +253,6 @@
 
   var S = { all: [], stamp: '', viewing: '', canSwitch: false, prevSnap: null, filters: { q: '', recruited: false, livefest: false, activeOnly: true, kind: 'all', sort: 'close' }, byUser: {} };
 
-  // Live team shown in the switcher (key -> label + sheet-name aliases). OTHER = everyone not on this team.
-  var TEAM = [
-    { key: 'MARCO', label: 'Marco', alias: ['MARCO'] }, { key: 'SKYLER', label: 'Skyler', alias: ['SKYLER'] },
-    { key: 'LEVI', label: 'Levi', alias: ['LEVI'] }, { key: 'DYLAN', label: 'Dylan', alias: ['DYLAN'] },
-    { key: 'OTHER', label: 'Other', alias: [] }
-  ];
-  var TEAM_ALIASES = [].concat.apply([], TEAM.map(function (t) { return t.alias; }));
-  function teamOf(key) { return TEAM.filter(function (t) { return t.key === key; })[0]; }
-  function isTeam(c, aliases) { return c.managers.some(function (m) { return aliases.indexOf(m) >= 0; }) || aliases.indexOf(c.recruiter) >= 0; }
   function rosterFor(name) {
     var t = teamOf(name);
     return S.all.filter(function (c) {
@@ -270,7 +274,7 @@
   }
 
   function init(opts) {
-    // opts: { csvUrl, manager: 'DYLAN' | '*', canSwitch, label }
+    // opts: { csvUrl, manager: 'DIEGO' | '*', canSwitch, label }
     return fetch((opts.csvUrl || 'data/current.csv') + '?v=' + Date.now()).then(function (r) {
       if (!r.ok) throw new Error('current.csv ' + r.status);
       return r.text();
