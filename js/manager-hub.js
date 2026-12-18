@@ -88,59 +88,12 @@
     return { creators: out, stamp: (h[2] || '').trim() };
   }
 
-  /* ───────────── TikTok LIVE Fest sign-up (data/livefest.csv) ─────────────
-   * Synced from the "LiveFest" tab of the Live Data sheet. Matched by CID first, then by TikTok handle.
-   * A creator counts as signed up only when "Signed up" = YES AND "Valid LIVE" = YES (sheet cols H and I).
-   * Header names are matched first; positional H/I is the fallback. No file / no rows → the whole
-   * feature stays silent. File present but creator missing → needs to sign up. */
-  function yes(v) { v = (v == null ? '' : String(v)).trim().toUpperCase(); return v === 'YES' || v === 'Y' || v === 'TRUE'; }
-  function parseLiveFest(csvText) {
-    var rows = parseCsv(csvText || '');
-    if (rows.length < 2) return null;
-    // TikTok's export puts a "Campaign time …" title row above the header: the header is the first
-    // row that mentions "signed up" (or row 0 if none does). Header names are matched by prefix so
-    // "Valid LIVE (1 session ≥ 25 min)" and "Creator ID:" still resolve.
-    var hr = 0;
-    for (var k0 = 0; k0 < Math.min(rows.length, 10); k0++) {
-      if (rows[k0].some(function (x) { return /signed\s*up/i.test(x || ''); })) { hr = k0; break; }
-    }
-    var h = rows[hr].map(function (x) { return (x || '').trim().toLowerCase(); });
-    var find = function (names, fallback) {
-      for (var i = 0; i < names.length; i++) { var k = h.indexOf(names[i]); if (k >= 0) return k; }
-      for (var j = 0; j < names.length; j++) { var p = h.findIndex(function (x) { return x.indexOf(names[j]) === 0; }); if (p >= 0) return p; }
-      return fallback;
-    };
-    var iCid = find(['cid', 'host', 'uid', 'creator id'], -1);
-    var iUser = find(['tiktok', 'creator username', 'username', 'user', 'handle', 'creator', 'name'], -1);
-    var iSigned = find(['signed up', 'signed', 'signup', 'sign up', 'registered'], 7);   // sheet col H
-    var iValid = find(['valid live', 'valid', 'live valid', 'eligible'], 8);             // sheet col I
-    if (iCid < 0 && iUser < 0) { iCid = 0; iUser = 1; }
-    var byCid = {}, byUser = {}, n = 0;
-    for (var r = hr + 1; r < rows.length; r++) {
-      var x = rows[r], ok = yes(x[iSigned]) && yes(x[iValid]);
-      var cid = iCid >= 0 ? (x[iCid] || '').trim() : '';
-      var user = iUser >= 0 ? (x[iUser] || '').trim().replace(/^@/, '').toLowerCase() : '';
-      if (!cid && !user) continue;
-      n++;
-      if (cid) byCid[cid] = ok;
-      if (user) byUser[user] = ok;
-    }
-    return n ? { byCid: byCid, byUser: byUser, count: n } : null;
-  }
-  // true = signed up + valid LIVE, false = needs to sign up, null = no Live Fest data loaded
-  function liveFest(c) {
-    var L = S.livefest; if (!L) return null;
-    var cid = (c.cid || '').trim(), u = c.user.toLowerCase();
-    if (cid && Object.prototype.hasOwnProperty.call(L.byCid, cid)) return L.byCid[cid];
-    if (Object.prototype.hasOwnProperty.call(L.byUser, u)) return L.byUser[u];
-    return false;
-  }
-  function lfBadge(c) {
-    var s = liveFest(c); if (s === null) return '';
-    return s ? '<i class="lf ok" title="Live Fest: signed up">✓</i>' : '<i class="lf no" title="Live Fest: needs to sign up">!</i>';
-  }
-
   /* ───────────── Milestones ───────────── */
+  // Ambassador program (proposed, Marco 2026-12-13): $100 when a creator reaches 200K monthly diamonds.
+  // "Close" = 85% of the way there (170K+), the same closeness rule the tier goal uses.
+  var DIA_BONUS = 200000;
+  function k(n) { return n >= 1000 ? Math.round(n / 1000) + 'K' : String(Math.round(n)); }
+
   // Which score thresholds a creator is near / has crossed. `prev` = last-seen snapshot (or null).
   function milestonesFor(c, prev) {
     var items = [];
@@ -179,6 +132,11 @@
         title: Math.round(pct * 100) + '% of the way to the next tier', pri: 64 + (1 - pct) * 10 });
       else if (pct >= 1 && prev && !prev.tierHit) items.push({ kind: 'tier', state: 'hit', big: false, gap: 0,
         title: 'Reached the tier diamond goal', pri: 54 });
+    }
+    if (c.diamonds >= DIA_BONUS * 0.85 && c.diamonds < DIA_BONUS) {
+      var dg = DIA_BONUS - c.diamonds;
+      items.push({ kind: 'dia', state: 'about', big: false, gap: dg,
+        title: k(dg) + ' diamonds from 200K this month', pri: 63 + (dg / DIA_BONUS) * 10 });
     }
     items.forEach(function (m) { m.user = c.user; });
     return items.sort(function (a, b) { return a.pri - b.pri; });
@@ -234,7 +192,7 @@
     parseCsv: parseCsv, normalizeHandle: normalizeHandle, parseCreators: parseCreators, milestonesFor: milestonesFor,
     snapshotOf: snapshotOf, signature: signature, managerNames: managerNames,
     TEAM: TEAM, teamOf: teamOf, isTeam: isTeam,
-    BIG_SCORES: BIG_SCORES, ALL_SCORES: ALL_SCORES
+    BIG_SCORES: BIG_SCORES, ALL_SCORES: ALL_SCORES, DIA_BONUS: DIA_BONUS
   };
   root.ManagerHub = { core: core };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ManagerHub;
@@ -245,23 +203,24 @@
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
   function title(s) { return s ? s.charAt(0) + s.slice(1).toLowerCase() : ''; }
   function titleList(s) { return String(s || '').split(' + ').map(title).join(' + '); }
-  function isRecruit(c) { return !!c.recruiter && c.managers.indexOf(c.recruiter) >= 0; }
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
   function short(n) { return n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(Math.round(n)); }
   function safeGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function safeSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
 
-  var S = { all: [], stamp: '', viewing: '', canSwitch: false, prevSnap: null, filters: { q: '', recruited: false, livefest: false, activeOnly: true, kind: 'all', sort: 'close' }, byUser: {} };
+  var S = { all: [], stamp: '', viewing: '', canSwitch: false, prevSnap: null, filters: { q: '', agent: '', activeOnly: true, kind: 'all', sort: 'close' }, byUser: {} };
 
   function rosterFor(name) {
     var t = teamOf(name);
     return S.all.filter(function (c) {
       if (t && name === 'OTHER') return !isTeam(c, TEAM_ALIASES);
       if (t) return isTeam(c, t.alias);
-      return name === '*' ? c.managers.length > 0 : (c.managers.indexOf(name) >= 0 || c.recruiter === name);
+      return name === '*' ? true : (c.managers.indexOf(name) >= 0 || c.recruiter === name);
     });
   }
-  function viewLabel(k) { var t = teamOf(k); return t ? t.label : (k === '*' ? 'Everyone' : title(k)); }
+  function viewLabel(k) { var t = teamOf(k); return t ? t.label : (k === '*' ? 'All' : title(k)); }
+  function pickerTab() { return S.viewing === 'OTHER' || S.viewing === '*'; }
+  function showsManager() { return pickerTab() && !S.filters.agent; }
 
   function bestMilestone(items) { return items.length ? items[0] : null; }
 
@@ -282,10 +241,8 @@
       var parsed = parseCreators(text);
       S.all = parsed.creators; S.stamp = parsed.stamp;
       return fetch('data/score_history.json?v=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; }).then(function (h) { S.hist = h; })
-        .then(function () { return fetch('data/livefest.csv?v=' + Date.now()).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }); })
-        .then(function (t) { S.livefest = parseLiveFest(t); return parsed; });
-    }).then(function (parsed) {
+        .catch(function () { return null; }).then(function (h) { S.hist = h; return parsed; });
+    }).then(function () {
       S.canSwitch = !!opts.canSwitch;
       S.viewing = opts.manager;
       var names = managerNames(S.all);
@@ -327,36 +284,49 @@
     });
     return { date: date, snap: snap };
   }
+  // "2026-12-16" -> "Dec 16"
+  function niceDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return iso || '';
+    return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + (+m[3]);
+  }
 
   function renderSwitcher(names) {
     var el = $('switcher');
-    if (!S.canSwitch) { el.innerHTML = ''; return; }
-    var chips = TEAM.map(function (t) { return t.key; });
+    if (!S.canSwitch) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    var chips = TEAM.map(function (t) { return t.key; }).concat('*'); // All = every creator on the sheet
     el.innerHTML = chips.map(function (n) {
-      var label = viewLabel(n);
-      var count = rosterFor(n).length;
-      return '<button class="chip' + (S.viewing === n ? ' on' : '') + '" data-mgr="' + esc(n) + '">' + esc(label) + ' <b>' + count + '</b></button>';
+      return '<button class="chip' + (S.viewing === n ? ' on' : '') + '" data-mgr="' + esc(n) + '"' + (S.viewing === n ? ' aria-current="true"' : '') + '>' +
+        esc(viewLabel(n)) + ' <b>' + rosterFor(n).length + '</b></button>';
     }).join('');
-    el.innerHTML = '<button class="chip nav" data-step="-1" aria-label="Previous manager">‹</button>' + el.innerHTML + '<button class="chip nav" data-step="1" aria-label="Next manager">›</button>';
     var on = el.querySelector('.chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     el.onclick = function (e) {
-      var st = e.target.closest('[data-step]'), b = e.target.closest('[data-mgr]');
-      if (st) { var i = chips.indexOf(S.viewing) + parseInt(st.getAttribute('data-step'), 10); b = { getAttribute: function () { return chips[(i + chips.length) % chips.length]; } }; }
-      if (!b) return;
-      S.viewing = b.getAttribute("data-mgr");
+      var b = e.target.closest('[data-mgr]'); if (!b) return;
+      S.viewing = b.getAttribute('data-mgr');
+      S.filters.agent = '';
       loadSnapshot(S.viewing === '*' ? 'ALL' : S.viewing);
       renderSwitcher(names); render();
     };
   }
 
+  // Other and All tabs: pick one agent (ambassador) to see only their creators.
+  function renderAgentSelect() {
+    var sel = $('agentSel');
+    if (!pickerTab()) { sel.hidden = true; return; }
+    var counts = {};
+    rosterFor(S.viewing).forEach(function (c) { c.managers.forEach(function (m) { counts[m] = (counts[m] || 0) + 1; }); });
+    var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
+    sel.innerHTML = '<option value="">All agents</option>' + names.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (S.filters.agent === n ? ' selected' : '') + '>' + esc(title(n)) + ' (' + counts[n] + ')</option>';
+    }).join('');
+    sel.hidden = !names.length;
+  }
+
   function bind() {
     if (S.bound) return; S.bound = true;
     $('q').addEventListener('input', function (e) { S.filters.q = e.target.value.toLowerCase().trim(); renderRoster(); });
-    $('fRecruited').addEventListener('change', function (e) { S.filters.recruited = e.target.checked; renderRoster(); });
-    $('fLiveFest').addEventListener('change', function (e) { S.filters.livefest = e.target.checked; renderRoster(); });
-    $('fLiveFest').parentNode.style.display = S.livefest ? '' : 'none';
     $('fActive').addEventListener('change', function (e) { S.filters.activeOnly = e.target.checked; render(); });
     $('sortBy').addEventListener('change', function (e) { S.filters.sort = e.target.value; renderRoster(); });
+    $('agentSel').addEventListener('change', function (e) { S.filters.agent = e.target.value; render(); });
     $('kinds').addEventListener('click', function (e) {
       var b = e.target.closest('[data-kind]'); if (!b) return;
       S.filters.kind = b.getAttribute('data-kind');
@@ -365,6 +335,7 @@
     });
     document.addEventListener('click', function (e) {
       var o = e.target.closest('[data-open]'); if (o) { openModal(o.getAttribute('data-open')); return; }
+      if (e.target.closest('[data-recruit]')) { openRecruit(); return; }
       if (e.target.closest('[data-close]') || e.target.id === 'modalBg') closeModal();
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
@@ -374,6 +345,7 @@
 
   function currentRows() {
     var roster = rosterFor(S.viewing);
+    if (pickerTab() && S.filters.agent) roster = roster.filter(function (c) { return c.managers.indexOf(S.filters.agent) >= 0; });
     if (S.filters.activeOnly) roster = roster.filter(function (c) { return c.active; });
     var rows = computeAll(roster);
     rows.forEach(function (r) { S.byUser[r.c.user.toLowerCase()] = r; });
@@ -381,15 +353,16 @@
   }
 
   function render() {
+    renderAgentSelect();
     var rows = currentRows();
     S.rows = rows;
     var name = viewLabel(S.viewing);
-    $('who').textContent = S.viewing === '*' ? name : (S.viewing === 'OTHER' ? 'Other creators' : name + "'s creators");
-    $('stamp').textContent = 'Sheet date ' + (S.stamp || '—') + (S.baselineDate ? ' · changes since ' + S.baselineDate : '');
+    $('who').textContent = pickerTab() && S.filters.agent ? title(S.filters.agent) + "'s creators" : S.viewing === '*' ? 'All creators' : S.viewing === 'OTHER' ? 'Other agents\u2019 creators' : name + "'s creators";
+    $('stamp').textContent = 'Sheet ' + (S.stamp || '?') + (S.baselineDate ? ' · changes since ' + niceDate(S.baselineDate) : '');
     renderStats(rows);
     renderWatch();
     renderRoster();
-    var n = rows.reduce(function (a, r) { return a + r.ms.filter(function (m) { return m.state === 'about' || m.state === 'hit'; }).length; }, 0);
+    var n = rows.reduce(function (a, r) { return a + r.ms.length; }, 0);
     $('bellN').textContent = n; $('bellN').style.display = n ? '' : 'none';
   }
 
@@ -400,19 +373,16 @@
     var near = rows.filter(function (r) { return r.ms.some(function (m) { return m.big && m.state === 'about'; }); }).length;
     var tiles = [
       ['Creators', cs.length, ''], ['Avg score', avg.toFixed(0), ''],
-      ['Score 50+', at(50), 's50'], ['Score 70+', at(70), 's70'], ['Score 90+', at(90), 's90'],
-      ['Close to a big one', near, 'near']
+      ['Score 50+', at(50), ''], ['Score 70+', at(70), ''], ['Score 90+', at(90), ''],
+      ['200K diamonds', cs.filter(function (c) { return c.diamonds >= DIA_BONUS; }).length, 'dia'],
+      ['Near 50, 70 or 90', near, 'near']
     ];
-    if (S.livefest) {
-      var lfOk = cs.filter(function (c) { return liveFest(c) === true; }).length;
-      tiles.push(['Live Fest signed up', lfOk + ' / ' + cs.length, lfOk === cs.length ? 'lfok' : 'lfno']);
-    }
     $('stats').innerHTML = tiles.map(function (t) {
       return '<div class="stat ' + t[2] + '"><div class="v">' + esc(t[1]) + '</div><div class="l">' + esc(t[0]) + '</div></div>';
     }).join('');
   }
 
-  var KIND_ICON = { score: '★', days: '📅', hours: '⏱', tier: '💎' };
+  var KIND_LABEL = { score: 'Score', days: 'Days', hours: 'Hours', tier: 'Tier', dia: '200K' };
 
   function renderWatch() {
     var items = [];
@@ -421,19 +391,18 @@
     items.sort(function (a, b) { return a.m.pri - b.m.pri; });
     var hit = items.filter(function (i) { return i.m.state === 'hit'; });
     var about = items.filter(function (i) { return i.m.state === 'about'; });
-    var card = function (i) {
-      return '<button class="mcard ' + i.m.state + (i.m.big ? ' big' : '') + '" data-open="' + esc(i.c.user) + '">' +
-        '<span class="ico">' + KIND_ICON[i.m.kind] + '</span>' +
+    var row = function (i) {
+      return '<button class="mrow ' + i.m.state + (i.m.big ? ' big' : '') + '" data-open="' + esc(i.c.user) + '">' +
         '<span class="mt"><b>' + esc(i.c.user) + '</b><small>' + esc(i.m.title) + '</small></span>' +
-        ((S.viewing === '*' || S.viewing === 'OTHER') && i.c.manager ? '<em>' + esc(titleList(i.c.manager)) + '</em>' : '') + '</button>';
+        '<em>' + (showsManager() && i.c.manager ? '<i>' + esc(titleList(i.c.manager)) + '</i>' : '') + KIND_LABEL[i.m.kind] + '</em></button>';
     };
     var col = function (head, cls, list, empty) {
-      return '<div class="wcol ' + cls + '"><h3>' + head + ' <span>' + list.length + '</span></h3>' +
-        (list.length ? list.slice(0, 60).map(card).join('') : '<p class="none">' + empty + '</p>') + '</div>';
+      return '<div class="wcol ' + cls + '"><h3>' + head + ' <span>' + list.length + '</span></h3><div class="wlist">' +
+        (list.length ? list.slice(0, 60).map(row).join('') : '<p class="none">' + empty + '</p>') + '</div></div>';
     };
     $('watchBody').innerHTML =
-      col('🎉 Just hit', 'hitcol', hit, 'Nothing new since the last data update.') +
-      col('🔥 About to hit', 'aboutcol', about, 'Nobody is close right now.');
+      col('Just hit', 'hitcol', hit, 'Nothing new since the last data update.') +
+      col('About to hit', 'aboutcol', about, 'Nobody is close right now.');
   }
 
   // The bar shows progress to the NEXT milestone only (e.g. 52 -> 70 = 18 pts left): it fills from the
@@ -441,12 +410,12 @@
   var TIER_NAME = { 30: 'Rewards', 50: 'Score 50', 70: 'Cash Bonus', 90: 'Rank Boost' };
   function scoreBar(score) {
     var next = ALL_SCORES.filter(function (t) { return t > score; })[0];
-    if (!next) return '<div class="sbar"><div class="sfill top" style="width:100%"></div><div class="sbl"><span>90</span><b>Top tier reached</b><span></span></div></div>';
+    if (!next) return '<div class="sbar"><div class="sfill top" style="width:100%"></div></div><div class="sbl">Top tier reached</div>';
     var prev = ALL_SCORES.filter(function (t) { return t <= score; }).pop() || 0;
     var pct = Math.max(0, Math.min(100, ((score - prev) / (next - prev)) * 100)), left = next - score;
     var heat = left <= 3 || pct >= 80 ? 'hot' : pct >= 50 ? 'warm' : 'cold';
-    return '<div class="sbar" title="Score ' + score + ' · ' + left + ' to ' + next + '"><div class="sfill ' + heat + '" style="width:' + pct.toFixed(0) + '%"></div>' +
-      '<div class="sbl"><span>' + prev + '</span><b>' + left + ' pt' + (left === 1 ? '' : 's') + ' to ' + next + ' · ' + TIER_NAME[next] + '</b><span>' + next + '</span></div></div>';
+    return '<div class="sbar" title="Score ' + score + ' · ' + left + ' to ' + next + '"><div class="sfill ' + heat + '" style="width:' + pct.toFixed(0) + '%"></div></div>' +
+      '<div class="sbl">' + left + ' pt' + (left === 1 ? '' : 's') + ' to ' + next + ' · ' + TIER_NAME[next] + '</div>';
   }
   function miniBar(v, goal) {
     var p = goal > 0 ? Math.min(100, (v / goal) * 100) : 0;
@@ -455,12 +424,7 @@
 
   function renderRoster() {
     var f = S.filters;
-    var rows = (S.rows || []).filter(function (r) {
-      if (f.q && r.c.user.toLowerCase().indexOf(f.q) < 0) return false;
-      if (f.recruited && !isRecruit(r.c)) return false;
-      if (f.livefest && liveFest(r.c) !== false) return false;
-      return true;
-    });
+    var rows = (S.rows || []).filter(function (r) { return !f.q || r.c.user.toLowerCase().indexOf(f.q) >= 0; });
     var nextGap = function (r) { var m = r.ms.filter(function (x) { return x.kind === 'score' && x.state === 'about'; })[0]; return m ? m.gap : 999; };
     var sorters = {
       close: function (a, b) { return nextGap(a) - nextGap(b) || b.c.score - a.c.score; },
@@ -472,48 +436,45 @@
     $('rosterCount').textContent = rows.length;
     $('roster').innerHTML = rows.length ? rows.map(function (r) {
       var c = r.c, top = bestMilestone(r.ms);
-      var rec = isRecruit(c);
-      return '<button class="ccard' + (c.active ? '' : ' off') + '" data-open="' + esc(c.user) + '">' +
-        '<div class="top"><span class="av">' + esc(c.user.charAt(0).toUpperCase()) + '</span>' +
-        '<span class="nm"><b>' + esc(c.user) + '</b><small>' + (S.viewing === '*' || S.viewing === 'OTHER' || c.managers.length > 1 ? esc(titleList(c.manager)) + ' · ' : '') + 'Lv ' + c.level + ' · Tier ' + c.tier + '</small></span>' +
-        '<span class="sc">' + c.score + '</span></div>' + scoreBar(c.score) +
-        '<div class="mini"><span>Days ' + c.days + '/' + c.daysGoal + miniBar(c.days, c.daysGoal) + '</span>' +
-        '<span>Hrs ' + c.hours + '/' + c.hrsGoal + miniBar(c.hours, c.hrsGoal) + '</span>' +
-        '<span>Dia ' + short(c.diamonds) + miniBar(c.diamonds, c.tierGoal) + '</span></div>' +
-        '<div class="tags">' + (rec ? '<span class="tag rec">Recruited</span>' : '') + (c.active ? '' : '<span class="tag">Inactive</span>') +
+      var tags = (c.diamonds >= DIA_BONUS ? '<span class="tag dia">200K this month</span>' : '') +
         (top && top.kind !== 'score' ? '<span class="tag ' + top.state + '">' + esc(top.title) + '</span>' : '') +
-        (liveFest(c) === null ? '' : liveFest(c) ? '<span class="tag lfok">Live Fest ✓</span>' : '<span class="tag lfno">Not signed up for Live Fest</span>') +
-        '</div></button>';
+        (c.active ? '' : '<span class="tag">Inactive</span>');
+      return '<button class="ccard' + (c.active ? '' : ' off') + '" data-open="' + esc(c.user) + '">' +
+        '<div class="top"><span class="nm"><b>' + esc(c.user) + '</b><small>' + (showsManager() || c.managers.length > 1 ? esc(titleList(c.manager)) + ' · ' : '') + 'Level ' + c.level + ' · Tier ' + c.tier + '</small></span>' +
+        '<span class="sc">' + c.score + '</span></div>' + scoreBar(c.score) +
+        '<div class="mini"><span><i>Days</i>' + c.days + ' / ' + c.daysGoal + miniBar(c.days, c.daysGoal) + '</span>' +
+        '<span><i>Hours</i>' + c.hours + ' / ' + c.hrsGoal + miniBar(c.hours, c.hrsGoal) + '</span>' +
+        '<span><i>Diamonds</i>' + short(c.diamonds) + miniBar(c.diamonds, c.tierGoal) + '</span></div>' +
+        (tags ? '<div class="tags">' + tags + '</div>' : '') + '</button>';
     }).join('') : '<div class="empty"><p>No creators match.</p></div>';
   }
 
   /* ───────────── Modal ───────────── */
+  var X_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   function openModal(user) {
     var r = S.byUser[user.toLowerCase()]; if (!r) return;
     var c = r.c;
     var lines = r.ms.length ? r.ms.map(function (m) {
-      return '<li class="' + m.state + '">' + KIND_ICON[m.kind] + ' ' + esc(m.title) + '</li>';
+      return '<li class="' + m.state + '"><em>' + KIND_LABEL[m.kind] + '</em>' + esc(m.title) + '</li>';
     }).join('') : '<li class="none">No milestones close right now.</li>';
-    var nextTarget = ALL_SCORES.filter(function (t) { return c.score < t; })[0];
-    $('modal').innerHTML =
-      '<button class="x" data-close aria-label="Close">×</button>' +
-      '<h2>' + esc(c.user) + '</h2><p class="sub">' + esc(titleList(c.manager) || 'Unassigned') +
-      (isRecruit(c) ? ' · recruited' : '') + (c.active ? '' : ' · inactive') + '</p>' +
-      (liveFest(c) === null ? '' : '<p class="lfline ' + (liveFest(c) ? 'ok' : 'no') + '">' + (liveFest(c) ? '✓ Signed up for TikTok LIVE Fest' : '! Needs to sign up for TikTok LIVE Fest') + '</p>') +
-      '<div class="big-score"><span>' + c.score + '</span><small>' + (nextTarget ? (nextTarget - c.score) + ' to ' + nextTarget : 'Top tier — 90+') + '</small></div>' +
+        $('modal').innerHTML =
+      '<button class="x" data-close aria-label="Close">' + X_ICON + '</button>' +
+      '<h2>' + esc(c.user) + '</h2><p class="sub">' + esc(titleList(c.manager) || 'Unassigned') + ' · Level ' + c.level +
+      (c.active ? '' : ' · inactive') + '</p>' +
+      '<div class="big-score"><span>' + c.score + '</span><small>Score</small></div>' +
       scoreBar(c.score) +
       '<ul class="mlist">' + lines + '</ul>' +
       '<div class="grid2"><div><small>Live days</small><b>' + c.days + ' / ' + c.daysGoal + '</b></div>' +
       '<div><small>Hours</small><b>' + c.hours + ' / ' + c.hrsGoal + '</b></div>' +
-      '<div><small>Diamonds (month)</small><b>' + fmt(c.diamonds) + '</b></div>' +
-      '<div><small>Tier</small><b>' + c.tier + (c.tierStatus ? ' · ' + esc(c.tierStatus) : '') + '</b></div>' +
-      '<div><small>To tier goal</small><b>' + (c.tierLeft > 0 ? fmt(c.tierLeft) : 'Reached') + '</b></div>' +
-      '<div><small>Level</small><b>' + c.level + '</b></div></div>' +
-      (c.link && /^https:\/\/www\.tiktok\.com\//.test(c.link) ? '<a class="go" target="_blank" rel="noopener" href="' + esc(c.link) + '">Open TikTok ↗</a>' : '') +
-      '<div class="addrw"><button type="button" class="go" id="rwOpen">+ Add Reward</button>' +
+      '<div><small>Diamonds this month</small><b>' + fmt(c.diamonds) + '</b></div>' +
+      '<div><small>To 200K</small><b>' + (c.diamonds >= DIA_BONUS ? 'Reached' : fmt(DIA_BONUS - c.diamonds)) + '</b></div>' +
+      '<div><small>Tier</small><b>' + c.tier + (c.tierStatus && c.tierStatus !== '-' ? ' · ' + esc(c.tierStatus) : '') + '</b></div>' +
+      '<div><small>To tier goal</small><b>' + (c.tierLeft > 0 ? fmt(c.tierLeft) : 'Reached') + '</b></div></div>' +
+      (c.link && /^https:\/\/www\.tiktok\.com\//.test(c.link) ? '<a class="go" target="_blank" rel="noopener" href="' + esc(c.link) + '">Open TikTok</a>' : '') +
+      '<div class="addrw"><button type="button" class="go ghost" id="rwOpen">Add Reward</button>' +
       '<form id="rwForm" hidden><input id="rwText" maxlength="120" placeholder="Reward (e.g. $50 bonus, free sample box)" required>' +
       '<textarea id="rwNote" maxlength="400" rows="2" placeholder="Note (optional)"></textarea>' +
-      '<button type="submit" class="go" id="rwSend">Send to Info + Levi</button><p id="rwMsg" class="sub"></p></form></div>';
+      '<button type="submit" class="go" id="rwSend">Send to Info + Levi</button><p id="rwMsg" class="msg"></p></form></div>';
     $('modalBg').classList.add('open');
     $('rwOpen').onclick = function () { this.hidden = true; $('rwForm').hidden = false; $('rwText').focus(); };
     $('rwForm').onsubmit = function (e) { e.preventDefault(); sendReward(c); };
@@ -529,38 +490,47 @@
         reward: $('rwText').value.trim(), note: $('rwNote').value.trim(), addedBy: viewLabel(S.viewing) })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) throw new Error(j.error || 'failed');
-      msg.textContent = 'Sent ✓'; $('rwText').value = ''; $('rwNote').value = ''; btn.disabled = false;
-    }).catch(function (err) { msg.textContent = 'Failed to send (' + err.message + ') — try again'; btn.disabled = false; });
+      msg.textContent = 'Sent.'; $('rwText').value = ''; $('rwNote').value = ''; btn.disabled = false;
+    }).catch(function (err) { msg.textContent = 'Could not send (' + err.message + '). Try again.'; btn.disabled = false; });
   }
 
-  /* ───────────── Add Recruit (emails Levi via the same Apps Script webhook) ───────────── */
+  /* ───────────── Add Recruit (emails Levi via the same Apps Script webhook) ─────────────
+   * "Your name" goes in the email's "Added by" line so Levi knows which ambassador sent the creator.
+   * It is remembered on this device. */
+  var NAME_KEY = 'mh_name_v1';
   function openRecruit() {
+    var saved = safeGet(NAME_KEY) || '';
     $('modal').innerHTML =
-      '<button class="x" data-close aria-label="Close">×</button>' +
-      '<h2>Add Recruit</h2><p class="sub">Sends the creator to Levi.</p>' +
+      '<button class="x" data-close aria-label="Close">' + X_ICON + '</button>' +
+      '<h2>Add Recruit</h2><p class="sub">Goes straight to Levi.</p>' +
       '<div class="addrw"><form id="rcForm" novalidate>' +
       '<label class="fl" for="rcHandle">TikTok @ <b>*</b></label>' +
       '<input id="rcHandle" maxlength="80" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false" required>' +
-      '<label class="fl" for="rcCode">Invite Code <small>(optional)</small></label>' +
+      '<label class="fl" for="rcCode">Invite code <small>(optional)</small></label>' +
       '<input id="rcCode" maxlength="40" placeholder="Invite code" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
-      '<button type="submit" class="go" id="rcSend">Send to Levi</button><p id="rcMsg" class="sub"></p></form></div>';
+      '<label class="fl" for="rcBy">Your name <b>*</b></label>' +
+      '<input id="rcBy" maxlength="60" placeholder="So Levi knows who sent it" autocomplete="name" required>' +
+      '<button type="submit" class="go" id="rcSend">Send to Levi</button><p id="rcMsg" class="msg"></p></form></div>';
+    $('rcBy').value = saved;
     $('modalBg').classList.add('open');
     $('rcHandle').focus();
     $('rcForm').onsubmit = function (e) { e.preventDefault(); sendRecruit(); };
   }
   function sendRecruit() {
     var btn = $('rcSend'), msg = $('rcMsg');
-    var handle = normalizeHandle($('rcHandle').value), code = $('rcCode').value.trim();
-    if (!handle) { msg.textContent = 'Enter a valid TikTok @ (letters, numbers, . or _)'; $('rcHandle').focus(); return; }
+    var handle = normalizeHandle($('rcHandle').value), code = $('rcCode').value.trim(), by = $('rcBy').value.trim();
+    if (!handle) { msg.textContent = 'Enter a valid TikTok @ (letters, numbers, . or _).'; $('rcHandle').focus(); return; }
+    if (!by) { msg.textContent = 'Add your name so Levi knows who sent it.'; $('rcBy').focus(); return; }
+    safeSet(NAME_KEY, by);
     btn.disabled = true; msg.textContent = 'Sending…';
     fetch(REWARD_WEBHOOK_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ type: 'recruit', secret: REWARD_WEBHOOK_SECRET, handle: handle,
-        inviteCode: code, addedBy: viewLabel(S.viewing) })
+        inviteCode: code, addedBy: by })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) throw new Error(j.error || 'failed');
-      msg.textContent = 'Sent @' + handle + ' to Levi ✓'; $('rcHandle').value = ''; $('rcCode').value = ''; btn.disabled = false;
-    }).catch(function (err) { msg.textContent = 'Failed to send (' + err.message + ') — try again'; btn.disabled = false; });
+      msg.textContent = 'Sent @' + handle + ' to Levi.'; $('rcHandle').value = ''; $('rcCode').value = ''; btn.disabled = false;
+    }).catch(function (err) { msg.textContent = 'Could not send (' + err.message + '). Try again.'; btn.disabled = false; });
   }
   function closeModal() { $('modalBg').classList.remove('open'); }
 
@@ -571,7 +541,7 @@
       r.ms.forEach(function (m) { if (m.big) picks.push({ m: m, c: r.c }); });
     });
     picks.sort(function (a, b) { return (a.m.state === 'hit' ? 0 : 1) - (b.m.state === 'hit' ? 0 : 1) || a.m.pri - b.m.pri; });
-    var shown = picks.slice(0, 4);
+    var shown = picks.slice(0, 3);
     shown.forEach(function (p, i) { setTimeout(function () { toast(p); }, 600 + i * 900); });
     if (picks.length > shown.length) {
       setTimeout(function () { toast({ more: picks.length - shown.length }); }, 600 + shown.length * 900);
@@ -581,13 +551,13 @@
     var host = $('toasts'), t = document.createElement('div');
     if (p.more) {
       t.className = 'toast about';
-      t.innerHTML = '<div class="tb"><b>+' + p.more + ' more big milestones</b><small>See Milestone Watch below</small></div><button class="tx" aria-label="Dismiss">×</button>';
+      t.innerHTML = '<div class="tb"><b>' + p.more + ' more big milestones</b><small>See Milestones below</small></div><button class="tx" aria-label="Dismiss">' + X_ICON + '</button>';
     } else {
       t.className = 'toast ' + p.m.state;
-      t.innerHTML = '<div class="tb"><b>' + (p.m.state === 'hit' ? '🎉 ' : '🔥 ') + esc(p.c.user) + '</b><small>' + esc(p.m.title) + '</small></div>' +
-        '<button class="tv" data-open="' + esc(p.c.user) + '">View</button><button class="tx" aria-label="Dismiss">×</button>';
+      t.innerHTML = '<div class="tb"><b>' + esc(p.c.user) + '</b><small>' + esc(p.m.title) + '</small></div>' +
+        '<button class="tv" data-open="' + esc(p.c.user) + '">View</button><button class="tx" aria-label="Dismiss">' + X_ICON + '</button>';
     }
-    var kill = function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 250); };
+    var kill = function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 200); };
     t.querySelector('.tx').onclick = kill;
     var timer = setTimeout(kill, 11000);
     t.addEventListener('mouseenter', function () { clearTimeout(timer); });
