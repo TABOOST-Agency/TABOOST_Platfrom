@@ -1,4 +1,4 @@
-/* Manager Hub — roster + milestone watch for managers (Dylan, Levi, …) and Marco.
+/* Manager Hub — roster + milestone watch for managers (Diego, Levi, …) and Marco.
  * Reads data/current.csv only (same file the creator dashboard + agent page use).
  * Pure logic lives in window.ManagerHub.core so it can be unit-tested in node.
  * Auth/role gating is done by manager-dashboard.html, which calls ManagerHub.init().
@@ -209,9 +209,31 @@
     return m;
   }
 
+  // "@Some.Name", " some.name ", "https://www.tiktok.com/@some.name?lang=en" -> "some.name"; '' if not a valid handle.
+  function normalizeHandle(raw) {
+    var h = String(raw == null ? '' : raw).trim();
+    var m = h.match(/tiktok\.com\/@([^/?#\s]+)/i);
+    if (m) h = m[1];
+    h = h.replace(/^@+/, '').trim().toLowerCase();
+    return /^[a-z0-9._]{2,24}$/.test(h) ? h : '';
+  }
+
+  /* ───────────── Team (switcher tabs) ───────────── */
+  // Live team shown in the switcher (key -> label + sheet-name aliases). OTHER = everyone not on this team.
+  // Dylan's creators were handed to Diego (Dec 2026): any row still saying DYLAN shows under Diego.
+  var TEAM = [
+    { key: 'MARCO', label: 'Marco', alias: ['MARCO'] }, { key: 'SKYLER', label: 'Skyler', alias: ['SKYLER'] },
+    { key: 'LEVI', label: 'Levi', alias: ['LEVI'] }, { key: 'DIEGO', label: 'Diego', alias: ['DIEGO', 'DYLAN'] },
+    { key: 'OTHER', label: 'Other', alias: [] }
+  ];
+  var TEAM_ALIASES = [].concat.apply([], TEAM.map(function (t) { return t.alias; }));
+  function teamOf(key) { return TEAM.filter(function (t) { return t.key === key; })[0]; }
+  function isTeam(c, aliases) { return c.managers.some(function (m) { return aliases.indexOf(m) >= 0; }) || aliases.indexOf(c.recruiter) >= 0; }
+
   var core = {
-    parseCsv: parseCsv, parseCreators: parseCreators, milestonesFor: milestonesFor,
+    parseCsv: parseCsv, normalizeHandle: normalizeHandle, parseCreators: parseCreators, milestonesFor: milestonesFor,
     snapshotOf: snapshotOf, signature: signature, managerNames: managerNames,
+    TEAM: TEAM, teamOf: teamOf, isTeam: isTeam,
     BIG_SCORES: BIG_SCORES, ALL_SCORES: ALL_SCORES
   };
   root.ManagerHub = { core: core };
@@ -231,16 +253,6 @@
 
   var S = { all: [], stamp: '', viewing: '', canSwitch: false, prevSnap: null, filters: { q: '', recruited: false, livefest: false, activeOnly: true, kind: 'all', sort: 'close' }, byUser: {} };
 
-  // Live team shown in the switcher (key -> label + sheet-name aliases). OTHER = everyone not on this team.
-  var TEAM = [
-    { key: 'MARCO', label: 'Marco', alias: ['MARCO'] }, { key: 'SKYLER', label: 'Skyler', alias: ['SKYLER'] },
-    { key: 'LEVI', label: 'Levi', alias: ['LEVI'] }, { key: 'DYLAN', label: 'Dylan', alias: ['DYLAN'] },
-    { key: 'EMILEE', label: 'Emilee', alias: ['EMILEE', 'EMILY'] }, { key: 'MANDY', label: 'Mandy', alias: ['MANDY', 'MANDI'] },
-    { key: 'OTHER', label: 'Other', alias: [] }
-  ];
-  var TEAM_ALIASES = [].concat.apply([], TEAM.map(function (t) { return t.alias; }));
-  function teamOf(key) { return TEAM.filter(function (t) { return t.key === key; })[0]; }
-  function isTeam(c, aliases) { return c.managers.some(function (m) { return aliases.indexOf(m) >= 0; }) || aliases.indexOf(c.recruiter) >= 0; }
   function rosterFor(name) {
     var t = teamOf(name);
     return S.all.filter(function (c) {
@@ -262,7 +274,7 @@
   }
 
   function init(opts) {
-    // opts: { csvUrl, manager: 'DYLAN' | '*', canSwitch, label }
+    // opts: { csvUrl, manager: 'DIEGO' | '*', canSwitch, label }
     return fetch((opts.csvUrl || 'data/current.csv') + '?v=' + Date.now()).then(function (r) {
       if (!r.ok) throw new Error('current.csv ' + r.status);
       return r.text();
@@ -357,6 +369,7 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
     $('bell').addEventListener('click', function () { $('watch').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    $('recruitBtn').addEventListener('click', openRecruit);
   }
 
   function currentRows() {
@@ -517,6 +530,36 @@
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) throw new Error(j.error || 'failed');
       msg.textContent = 'Sent ✓'; $('rwText').value = ''; $('rwNote').value = ''; btn.disabled = false;
+    }).catch(function (err) { msg.textContent = 'Failed to send (' + err.message + ') — try again'; btn.disabled = false; });
+  }
+
+  /* ───────────── Add Recruit (emails Levi via the same Apps Script webhook) ───────────── */
+  function openRecruit() {
+    $('modal').innerHTML =
+      '<button class="x" data-close aria-label="Close">×</button>' +
+      '<h2>Add Recruit</h2><p class="sub">Sends the creator to Levi.</p>' +
+      '<div class="addrw"><form id="rcForm" novalidate>' +
+      '<label class="fl" for="rcHandle">TikTok @ <b>*</b></label>' +
+      '<input id="rcHandle" maxlength="80" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false" required>' +
+      '<label class="fl" for="rcCode">Invite Code <small>(optional)</small></label>' +
+      '<input id="rcCode" maxlength="40" placeholder="Invite code" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+      '<button type="submit" class="go" id="rcSend">Send to Levi</button><p id="rcMsg" class="sub"></p></form></div>';
+    $('modalBg').classList.add('open');
+    $('rcHandle').focus();
+    $('rcForm').onsubmit = function (e) { e.preventDefault(); sendRecruit(); };
+  }
+  function sendRecruit() {
+    var btn = $('rcSend'), msg = $('rcMsg');
+    var handle = normalizeHandle($('rcHandle').value), code = $('rcCode').value.trim();
+    if (!handle) { msg.textContent = 'Enter a valid TikTok @ (letters, numbers, . or _)'; $('rcHandle').focus(); return; }
+    btn.disabled = true; msg.textContent = 'Sending…';
+    fetch(REWARD_WEBHOOK_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ type: 'recruit', secret: REWARD_WEBHOOK_SECRET, handle: handle,
+        inviteCode: code, addedBy: viewLabel(S.viewing) })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || 'failed');
+      msg.textContent = 'Sent @' + handle + ' to Levi ✓'; $('rcHandle').value = ''; $('rcCode').value = ''; btn.disabled = false;
     }).catch(function (err) { msg.textContent = 'Failed to send (' + err.message + ') — try again'; btn.disabled = false; });
   }
   function closeModal() { $('modalBg').classList.remove('open'); }

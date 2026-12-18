@@ -9,6 +9,25 @@ let creatorIdMap = {}; // Map creatorId to creator data
 let historyPeriods = []; // Period labels for Earnings History rows (true index, pre-filter)
 let historyRowsData = []; // Computed row data for Earnings History, indexed to match historyPeriods
 let historyTrends = null; // Resolved creatorTrends[username] entry for the current creator, if found
+let historyIndexOffset = 0; // Rows prepended ahead of the trends window (all-time override only)
+
+// Full all-time diamond history for specific creators' dashboard chart, opt-in by username
+// only. Everyone else keeps the standard 6-month windowed chart untouched.
+const ALL_TIME_OVERRIDE_USERNAMES = ['skylerclarkk']; // her special rainbow/unicorn All-Time chart (owner, 2026-11-16); everyone else gets the Lifetime tab
+let allTimeOverride = null;   // active all-time data for the current chart render (null = standard chart)
+let allTimeData = null;       // loaded all-time data for this creator, if any
+let allTimeActive = true;     // toggle: true = All-Time view, false = standard 6-month view
+async function loadAllTimeOverride(username) {
+    if (!username || !ALL_TIME_OVERRIDE_USERNAMES.includes(username.toLowerCase())) return null;
+    try {
+        const res = await fetch(`data/${username.toLowerCase()}-alltime.json?v=` + Date.now());
+        if (!res.ok) return null;
+        return await res.json();
+    } catch (e) {
+        console.error('Failed to load all-time override:', e);
+        return null;
+    }
+}
 
 async function initCreatorDashboard(user) {
     // --- Firestore-first PII lookup ---------------------------------------
@@ -185,6 +204,10 @@ async function initCreatorDashboard(user) {
         }
     }
     
+    // All-time chart override — opt-in by username only (see loadAllTimeOverride).
+    allTimeData = await loadAllTimeOverride(myData.username);
+    allTimeOverride = allTimeActive ? allTimeData : null;
+
     try {
         console.log('DEBUG - Starting updateProfile');
         updateProfile(user);
@@ -340,6 +363,7 @@ function updateProfile(user) {
         'dylan': 'https://discord.com/users/1423031551515430924',
         'levi': 'https://discord.com/users/463575386010157057',
         'genie': 'https://discord.com/users/1412694021310124072',
+        'diego': 'https://discord.com/users/1577171528674705538',
         'marco': 'sms:13235787155',  // Marco uses SMS
         // Add more managers here
     };
@@ -481,20 +505,22 @@ function updateStats() {
 
 // ============================================================
 // AGENCY CASH BONUS — CLAIM FLOW (US)
-// From the LAST DAY of a qualified month through the 5th of the next month, the
+// Open while the data's "Last Updated" date reads the 1st through the 5th of the month AFTER a
+// qualified month (by the data, not the calendar: the data runs about a day behind). Then the
 // "Current Rewards Available" box becomes a "CASHBACK EARNED" claim card showing
 // column AO "Bonus". Claiming writes a create-only Firestore doc
 // cashbackClaims/{uid}_{YYYY-MM} and fires a fire-and-forget email to
 // info@taboost.me via an Apps Script web app. From the 6th through the
 // second-to-last day it shows column AP "LM Bonus" with no claim button
-// (unclaimed bonuses get zeroed in that column by the sheet).
+// (unclaimed bonuses get zeroed in that column by the sheet). The last day of the month is
+// just another closed day: the month isn't over and its figure isn't final yet.
 // ============================================================
 const CASHBACK_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwBvwG6c9gomANeR3UhdqYA7u-USn3JD5mxksNSbeJ73sTBSQ7wcBWNwd0WIBIQm7Na2w/exec';
 const CASHBACK_WEBHOOK_SECRET = 'acc3b343-ea30-459e-9123-da3d3f600ca5'; // client secret is public (like Shop's) — email is notify-only, verify before paying
-const CASHBACK_WINDOW_DAYS = 5;     // claim deadline: the 5th (window opens on the last day of the prior month)
+const CASHBACK_WINDOW_DAYS = 5;     // claim window: Last Updated reads the 1st through the 5th
 // TEMP rollout: treat every day THROUGH this date as if it were inside the claim window, so the
 // box shows now for the first-launch demo. Auto-reverts to the strict window the day after. '' = off.
-const CASHBACK_FORCE_WINDOW_UNTIL = ''; // OFF → strict last-day→5th only (no launch grace period)
+const CASHBACK_FORCE_WINDOW_UNTIL = ''; // OFF → strict 1st→5th only (no launch grace period)
 
 // Resolve a creator's bonus for a given month ('YYYY-MM') from the live snapshot columns.
 // The only place the current/just-closed month's bonus exists is current.csv:
@@ -530,42 +556,50 @@ function resolveMonthBonus(monthYYYYMM, cData) {
     return parseFloat((raw || '').toString().replace(/[$,]/g, '')) || 0;
 }
 
+// Is the cash bonus claim open? [RULE] The window is the 1st through the 5th BY THE DATA'S
+// "Last Updated" DATE (snapshotDate, 'YYYY-MM-DD', the date column of data/current.csv), not by
+// today's calendar date. The data runs about a day behind, so on the real 1st it still reads
+// the last day of the old month and the claim is NOT open yet; it opens when the dashboard
+// reads the 1st and closes after it reads the 5th. (Marco, 2026-12-01: "it has to be based on
+// the Last Updated date".)
+//   • Last Updated is the 1st–5th of the current month → open.
+//   • Last Updated still in an earlier month (not rolled over yet) → closed, awaitingRollover.
+//   • Last Updated the 6th or later, or unreadable → closed.
+function cashbackWindowState(now, snapshotDate) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(snapshotDate || '');
+    if (!m) return { inWindow: false, awaitingFinal: false };
+    const snapYM = m[1] + '-' + m[2];
+    const nowYM = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    if (snapYM < nowYM) return { inWindow: false, awaitingFinal: true };
+    if (snapYM > nowYM) return { inWindow: false, awaitingFinal: false };
+    return { inWindow: parseInt(m[3], 10) <= CASHBACK_WINDOW_DAYS, awaitingFinal: false };
+}
+
 function applyCashbackState(myData) {
     window.__bonusHasBonus = false;  // BONUS tab appears only when there's a bonus amount to show
-    window.__bonusClaimLive = false; // claim actionable now (last day → 5th) → tab dot + default-to-BONUS
+    window.__bonusClaimLive = false; // claim actionable now (1st → 5th) → tab dot + default-to-BONUS
     try {
         if (!myData) return;
         const preview = new URLSearchParams(location.search).get('cashbackPreview'); // debug: force state, no Firestore
 
         const now = new Date();
         const day = now.getDate();
-        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(); // 28–31
 
-        // The month-end export (dated the last day of the month) is held up for ~2 days into
-        // the new month before the new month's data is uploaded — during that hold the just-ended
-        // month is final and claimable but not yet rolled. Detect that data state directly: a
-        // snapshot dated the LAST DAY OF THE PREVIOUS MONTH means "claim is open", regardless of
-        // the calendar day (so the button doesn't slam shut on the 5th if the upload runs late).
-        const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0); // day 0 = last day of prev month
-        const prevMonthEndISO = prevMonthEnd.getFullYear() + '-'
-            + String(prevMonthEnd.getMonth() + 1).padStart(2, '0') + '-'
-            + String(prevMonthEnd.getDate()).padStart(2, '0');
-        const snapshotIsPrevMonthEnd = !!myData.snapshotDate && myData.snapshotDate === prevMonthEndISO;
-
-        // Claim window = the last day of the month, OR the 1st–5th of the next month, OR while the
-        // live data is still the previous month's month-end snapshot (Marco's hold).
-        let inWindow = day === lastDay || day <= CASHBACK_WINDOW_DAYS || snapshotIsPrevMonthEnd;
+        // [RULE] Claim window = the 1st–5th by the data's "Last Updated" date, never by the
+        // real calendar day. See cashbackWindowState().
+        const win = cashbackWindowState(now, myData.snapshotDate);
+        let inWindow = win.inWindow;
+        let awaitingFinal = win.awaitingFinal;
         if (CASHBACK_FORCE_WINDOW_UNTIL) { // TEMP rollout: pretend it's the claim window through the set date
             const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
             if (todayISO <= CASHBACK_FORCE_WINDOW_UNTIL) inWindow = true;
         }
-        if (preview !== null) inWindow = true; // ?cashbackPreview — force the window
+        if (inWindow) awaitingFinal = false;
+        if (preview !== null) { inWindow = true; awaitingFinal = false; } // ?cashbackPreview — force the window
 
-        // The qualifying month must resolve identically on Jul 31 and on Aug 2 so one claim doc
-        // covers the whole window: on the last day it's the month that's ending, else the prior month.
-        const qm = (day === lastDay)
-            ? new Date(now.getFullYear(), now.getMonth(), 1)
-            : new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        // The qualifying month is always the month that has already ended (the prior month), so
+        // one claim doc covers the whole window and a month can never be claimed while it's running.
+        const qm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         const qualMonth = qm.getFullYear() + '-' + String(qm.getMonth() + 1).padStart(2, '0');
 
         // WHICH COLUMN HOLDS THE CLAIMABLE FIGURE TODAY — read this before changing it:
@@ -592,7 +626,7 @@ function applyCashbackState(myData) {
             bonusAmount = resolveMonthBonus(qualMonth, myData);
         } else {
             // No snapshot date available → fall back to the day-of-month heuristic.
-            const rawAmount = (day === lastDay) ? myData.bonus : myData.lmBonus;
+            const rawAmount = myData.lmBonus;
             bonusAmount = parseFloat((rawAmount || '').toString().replace(/[$,]/g, '')) || 0;
         }
 
@@ -609,7 +643,7 @@ function applyCashbackState(myData) {
         const creatorName = myData.username || myData.name || 'Creator';
         // Treat an admin/test preview as a preview too — no Firestore write, email marked [TEST].
         const isPreviewRender = preview !== null || window.__adminPreviewActive === true;
-        renderCashbackBox(bonusAmount, qualMonth, creatorName, isPreviewRender, inWindow);
+        renderCashbackBox(bonusAmount, qualMonth, creatorName, isPreviewRender, inWindow, awaitingFinal);
     } catch (e) {
         console.warn('cashback state error:', e);
     }
@@ -628,6 +662,12 @@ function cashbackClaimedHTML(data) {
 }
 
 // Out-of-window + unclaimed → the deadline has passed (the in-window branch never calls this).
+// New month has started on the calendar but the data hasn't rolled into it yet → not open yet.
+function cashbackAwaitingFinalHTML() {
+    const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return `<span style="color:#888;font-size:12px;">Claim opens when the dashboard updates to ${names[new Date().getMonth()]} 1</span>`;
+}
+
 function cashbackWindowNoteHTML() {
     return `<span style="color:#888;font-size:12px;">Claim window closed</span>`;
 }
@@ -637,7 +677,7 @@ function cashbackNoBonusHTML() {
     return `<span style="color:#888;font-size:12px;">No cash bonus earned last month</span>`;
 }
 
-function renderCashbackBox(amount, qualMonth, creatorName, isPreview, inWindow) {
+function renderCashbackBox(amount, qualMonth, creatorName, isPreview, inWindow, awaitingFinal) {
     // BONUS pane = the claim box: the bonus amount (AP "LM Bonus", except on the last day of
     // the month when AO "Bonus" is the settled figure) + claim/claimed state.
     const label = document.getElementById('ab_bonusClaimLabel'); // legacy; label now lives in shared #ab_activeLabel
@@ -648,9 +688,9 @@ function renderCashbackBox(amount, qualMonth, creatorName, isPreview, inWindow) 
     if (label) label.innerHTML = 'CASHBACK EARNED <button class="tt-btn" onclick="openTooltip(\'cashback\')" aria-label="About the Cash Back Bonus"><i class="fas fa-question" style="font-size:9px;"></i></button>';
     value.textContent = '$' + Math.round(amount).toLocaleString('en-US');
 
-    // Unclaimed: CLAIM button during the last-day→5th window, else a "window closed" note.
+    // Unclaimed: CLAIM button during the 1st→5th window, else a "window closed" note.
     const showUnclaimed = () => {
-        if (!inWindow) { footer.innerHTML = cashbackWindowNoteHTML(); return; }
+        if (!inWindow) { footer.innerHTML = awaitingFinal ? cashbackAwaitingFinalHTML(qualMonth) : cashbackWindowNoteHTML(); return; }
         footer.innerHTML = cashbackClaimBtnHTML();
         const btn = document.getElementById('cashbackClaimBtn');
         if (btn) btn.onclick = () => handleCashbackClaim(amount, qualMonth, creatorName, isPreview);
@@ -756,7 +796,7 @@ function renderAgencyBenefits(myData) {
     applyCashbackState(myData);
 
     // Build the tab strip — SCORE-GATED (Marco's rule): 30+ REWARDS · 70+ BONUS · 90+ BOOST.
-    // Override: during the claim window (last day → 5th) the BONUS tab opens no matter what the
+    // Override: during the claim window (1st → 5th) the BONUS tab opens no matter what the
     // score is, as long as there's an amount to claim — a creator who earned the bonus last month
     // but has since dropped below 70 must still be able to claim it.
     // REWARDS is also the sub-30 fallback so the card is never left empty (it shows 0).
@@ -1117,6 +1157,26 @@ async function loadCreatorTrends() {
     }
 }
 
+// Extra insight chips for the all-time chart (lifetime total + best month). Empty otherwise.
+function allTimeInsights() {
+    if (!allTimeOverride || !allTimeOverride.diamondsHistory) return '';
+    const hist = allTimeOverride.diamondsHistory, months = allTimeOverride.months || [];
+    let total = 0, best = -1, bestIdx = -1;
+    hist.forEach((v, i) => { if (v == null) return; total += v; if (v > best) { best = v; bestIdx = i; } });
+    if (bestIdx < 0) return '';
+    const bm = (months[bestIdx] || '').split(' ');
+    const bestLabel = bm.length === 2 ? bm[0].slice(0, 3) + " '" + bm[1].slice(2) : (months[bestIdx] || '');
+    return `
+        <div class="insight-item">
+            <span>🌈</span>
+            <span>${formatNumber(total)} lifetime diamonds</span>
+        </div>
+        <div class="insight-item positive">
+            <span>🦄</span>
+            <span>Best month: ${bestLabel} · ${formatNumber(best)} 💎</span>
+        </div>`;
+}
+
 function initPerformanceChart() {
     console.log('DEBUG - initPerformanceChart called');
     try {
@@ -1159,93 +1219,182 @@ function initPerformanceChart() {
         const currentDiamonds = myData.diamonds || 0;
         const currentTier = myData.tier || 0;
         
-        // Check if we have real history data
-        const hasRealData = trends && trends.diamondsHistory && trends.diamondsHistory.length >= 5;
-        
-        // Build dataPoints: Past months from history JSON, Current from live data
-        let dataPoints;
-        if (hasRealData) {
-            // Use indices from end of array to get the 5 past months dynamically
-            const hist = trends.diamondsHistory;
-            const len = hist.length;
-            dataPoints = [
-                hist[len - 5] || 0,
-                hist[len - 4] || 0,
-                hist[len - 3] || 0,
-                hist[len - 2] || 0,
-                hist[len - 1] || 0,
-                currentDiamonds            // Current (live from daily CSV)
-            ];
-            console.log('DEBUG - Using merged data (history + live Current):', dataPoints);
-        } else {
-            // Fallback: use available data
-            const lastMonth = myData.diamondsLastMonth || currentDiamonds;
-            const twoMonthsAgo = myData.diamondsTwoMonthsAgo || lastMonth;
-            dataPoints = [
-                twoMonthsAgo * 0.85 || currentDiamonds * 0.7,
-                twoMonthsAgo * 0.92 || currentDiamonds * 0.8,
-                twoMonthsAgo || currentDiamonds * 0.85,
-                lastMonth * 0.95 || currentDiamonds * 0.9,
-                lastMonth || currentDiamonds * 0.95,
-                currentDiamonds
-            ];
-            console.log('DEBUG - Using fallback data:', dataPoints);
-        }
-        
         // Tier data: completed months only — current month tier isn't final yet
         // -1 = not applicable → null (not plotted), 0 = 0, 1+ = as-is
         const tierVal = (v) => { const n = parseInt(v); return (isNaN(n) || n < 0) ? null : n; };
         const currentTierPlot = tierVal(myData.tier);
-        const tierLM = tierVal(myData.tierLastMonth);
-        // Default for first-month creators: Tier LM in the March slot, current tier in Current slot
-        let tierData = [null, null, null, null, tierLM, currentTierPlot];
-        if (trends && trends.tierHistory && trends.tierHistory.length >= 5) {
-            const hist = trends.tierHistory;
-            const len = hist.length;
-            // Take the 5 most recent completed months, Current slot = live April tier
-            tierData = [
-                tierVal(hist[len - 5]),
-                tierVal(hist[len - 4]),
-                tierVal(hist[len - 3]),
-                tierVal(hist[len - 2]),
-                tierVal(hist[len - 1]),
-                currentTierPlot
-            ];
-        }
-        
-        // For newer creators, trim leading zero months so chart starts at first real data point
-        let trimStart = 0;
-        for (let i = 0; i < dataPoints.length - 1; i++) {
-            if ((dataPoints[i] || 0) === 0 && (tierData[i] === null || tierData[i] === 0)) {
-                trimStart = i + 1;
-            } else {
-                break;
+
+        allTimeOverride = allTimeActive ? allTimeData : null;
+
+        // Creators with all-time data get two tabs: 6 Month | All-Time (toggle re-renders the chart)
+        const chartSec = document.getElementById('performanceChart').closest('.section-card');
+        if (allTimeData && chartSec) {
+            const tabsEl = chartSec.querySelector('.chart-tabs');
+            if (tabsEl && !tabsEl.querySelector('[data-period="alltime"]')) {
+                tabsEl.innerHTML = '<button class="chart-tab" data-period="history">6-Month</button>' +
+                                   '<button class="chart-tab" data-period="alltime">All-Time History</button>';
+            }
+            chartSec.querySelectorAll('.chart-tab').forEach(t => { if (t.dataset.period !== 'lifetime') t.classList.toggle('active', (t.dataset.period === 'alltime') === allTimeActive); });
+            const h2El = chartSec.querySelector('.section-header h2');
+            if (h2El && !chartSec.dataset.origH2) chartSec.dataset.origH2 = h2El.innerHTML;
+            if (!allTimeActive) {
+                chartSec.classList.remove('at-unicorn');
+                if (h2El) h2El.innerHTML = chartSec.dataset.origH2;
             }
         }
-        let trimmedLabels = labels.slice(trimStart);
-        let trimmedData = dataPoints.slice(trimStart);
-        let trimmedTier = tierData.slice(trimStart);
 
-        // Month-1 creators trim down to a single "Current" point. If a last-month tier
-        // exists, prepend a previous-month slot that plots ONLY the Tier LM (no diamonds
-        // dot), so the green Tier line shows a short trajectory into Current.
-        if (trimmedData.length === 1 && tierLM !== null) {
-            const prevLabel = labels[labels.length - 2] || 'Last Month';
-            trimmedLabels = [prevLabel, ...trimmedLabels];
-            trimmedData = [null, ...trimmedData];        // no pink dot for the prior month
-            trimmedTier = [tierLM, ...trimmedTier];      // green Tier-LM dot only
+        let hasRealData, trimmedLabels, trimmedData, trimmedTier;
+        let atBestIdx = -1; // index of the best completed month (all-time view only)
+
+        if (allTimeOverride && allTimeOverride.diamondsHistory) {
+            // Opt-in full multi-year history for this one creator (see loadAllTimeOverride) —
+            // replaces the standard 6-month window for HER chart only. Tier isn't tracked
+            // that far back, so only the live Current tier is plotted.
+            hasRealData = true;
+            const shortMonth = (m) => {
+                const parts = m.split(' ');
+                return parts[0].slice(0, 3) + " '" + parts[1].slice(2);
+            };
+            const atHist = allTimeOverride.diamondsHistory;
+            // Start the chart at her first real month instead of a year of empty slots
+            let atFirst = atHist.findIndex(v => v != null && v > 0);
+            if (atFirst < 0) atFirst = 0;
+            const nowD = new Date();
+            const curLabel = nowD.toLocaleString('en-US', { month: 'short' }) + " '" + String(nowD.getFullYear()).slice(2) + ' (so far)';
+            trimmedLabels = [...allTimeOverride.months.slice(atFirst).map(shortMonth), curLabel];
+            trimmedData = [...atHist.slice(atFirst), currentDiamonds];
+            // Tier: plot the months we have tier data for (the trends window) + live current tier
+            trimmedTier = trimmedData.map(() => null);
+            if (trends && Array.isArray(trends.tierHistory) && trendMonths.length) {
+                const atMonths = allTimeOverride.months.slice(atFirst);
+                trendMonths.forEach((m, i) => {
+                    const k = atMonths.indexOf(m);
+                    if (k >= 0) trimmedTier[k] = tierVal(trends.tierHistory[i]);
+                });
+            }
+            trimmedTier[trimmedTier.length - 1] = currentTierPlot;
+
+            trimmedData.forEach((v, i) => { if (i < trimmedData.length - 1 && v != null && (atBestIdx < 0 || v > trimmedData[atBestIdx])) atBestIdx = i; });
+
+            const atSection = document.getElementById('performanceChart').closest('.section-card');
+            if (atSection) {
+                // Rainbows-and-unicorns theme, scoped to this card only
+                atSection.classList.add('at-unicorn');
+                if (!document.getElementById('atUnicornCss')) {
+                    const st = document.createElement('style');
+                    st.id = 'atUnicornCss';
+                    st.textContent = `
+.section-card.at-unicorn{position:relative;border:1px solid transparent;background:linear-gradient(#15101c,#15101c) padding-box,linear-gradient(135deg,#ff6ec7,#c084fc,#7dd3fc,#6ee7b7,#fde68a,#ff6ec7) border-box;box-shadow:0 0 48px rgba(192,132,252,.16),0 0 0 1px rgba(255,255,255,.02) inset}
+.section-card.at-unicorn::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:.9;background:radial-gradient(circle at 12% 22%,rgba(255,255,255,.14) 0 1.5px,transparent 2.5px),radial-gradient(circle at 78% 18%,rgba(255,255,255,.16) 0 1px,transparent 2px),radial-gradient(circle at 55% 72%,rgba(255,255,255,.1) 0 1.5px,transparent 2.5px),radial-gradient(circle at 32% 86%,rgba(255,255,255,.1) 0 1px,transparent 2px),radial-gradient(circle at 91% 76%,rgba(255,255,255,.12) 0 1.5px,transparent 2.5px),radial-gradient(circle at 44% 12%,rgba(255,255,255,.08) 0 1px,transparent 2px),radial-gradient(ellipse at 50% 0%,rgba(192,132,252,.12),transparent 60%)}
+.section-card.at-unicorn>*{position:relative}
+.section-card.at-unicorn .at-title{background:linear-gradient(90deg,#ff6ec7,#c084fc,#7dd3fc,#6ee7b7,#fde68a);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;letter-spacing:-.2px}
+.section-card.at-unicorn .chart-tab.active{background:linear-gradient(90deg,#ff6ec7,#c084fc,#7dd3fc);color:#1a1020;border:0;font-weight:700}
+.section-card.at-unicorn .chart-insights{border-color:rgba(192,132,252,.18)}
+.section-card.at-unicorn .insight-item{color:#e9ddff}
+.section-card.at-unicorn .insight-item.positive{color:#6ee7b7}
+.at-history-wrap{max-height:460px;overflow:auto;border-radius:10px}
+.at-history-wrap thead th{position:sticky;top:0;background:#111;z-index:1}
+`;
+                    document.head.appendChild(st);
+                }
+                const atH2 = atSection.querySelector('.section-header h2');
+                if (atH2) atH2.innerHTML = '🦄 <span class="at-title">Your Journey</span> 🌈';
+                const atTable = document.querySelector('.history-table');
+                if (atTable && !atTable.parentNode.classList.contains('at-history-wrap')) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'at-history-wrap';
+                    atTable.parentNode.insertBefore(wrap, atTable);
+                    wrap.appendChild(atTable);
+                }
+            }
+        } else {
+            // Check if we have real history data
+            hasRealData = trends && trends.diamondsHistory && trends.diamondsHistory.length >= 5;
+
+            // Build dataPoints: Past months from history JSON, Current from live data
+            let dataPoints;
+            if (hasRealData) {
+                // Use indices from end of array to get the 5 past months dynamically
+                const hist = trends.diamondsHistory;
+                const len = hist.length;
+                dataPoints = [
+                    hist[len - 5] || 0,
+                    hist[len - 4] || 0,
+                    hist[len - 3] || 0,
+                    hist[len - 2] || 0,
+                    hist[len - 1] || 0,
+                    currentDiamonds            // Current (live from daily CSV)
+                ];
+                console.log('DEBUG - Using merged data (history + live Current):', dataPoints);
+            } else {
+                // Fallback: use available data
+                const lastMonth = myData.diamondsLastMonth || currentDiamonds;
+                const twoMonthsAgo = myData.diamondsTwoMonthsAgo || lastMonth;
+                dataPoints = [
+                    twoMonthsAgo * 0.85 || currentDiamonds * 0.7,
+                    twoMonthsAgo * 0.92 || currentDiamonds * 0.8,
+                    twoMonthsAgo || currentDiamonds * 0.85,
+                    lastMonth * 0.95 || currentDiamonds * 0.9,
+                    lastMonth || currentDiamonds * 0.95,
+                    currentDiamonds
+                ];
+                console.log('DEBUG - Using fallback data:', dataPoints);
+            }
+
+            const tierLM = tierVal(myData.tierLastMonth);
+            // Default for first-month creators: Tier LM in the March slot, current tier in Current slot
+            let tierData = [null, null, null, null, tierLM, currentTierPlot];
+            if (trends && trends.tierHistory && trends.tierHistory.length >= 5) {
+                const hist = trends.tierHistory;
+                const len = hist.length;
+                // Take the 5 most recent completed months, Current slot = live April tier
+                tierData = [
+                    tierVal(hist[len - 5]),
+                    tierVal(hist[len - 4]),
+                    tierVal(hist[len - 3]),
+                    tierVal(hist[len - 2]),
+                    tierVal(hist[len - 1]),
+                    currentTierPlot
+                ];
+            }
+
+            // For newer creators, trim leading zero months so chart starts at first real data point
+            let trimStart = 0;
+            for (let i = 0; i < dataPoints.length - 1; i++) {
+                if ((dataPoints[i] || 0) === 0 && (tierData[i] === null || tierData[i] === 0)) {
+                    trimStart = i + 1;
+                } else {
+                    break;
+                }
+            }
+            trimmedLabels = labels.slice(trimStart);
+            trimmedData = dataPoints.slice(trimStart);
+            trimmedTier = tierData.slice(trimStart);
+
+            // Month-1 creators trim down to a single "Current" point. If a last-month tier
+            // exists, prepend a previous-month slot that plots ONLY the Tier LM (no diamonds
+            // dot), so the green Tier line shows a short trajectory into Current.
+            if (trimmedData.length === 1 && tierLM !== null) {
+                const prevLabel = labels[labels.length - 2] || 'Last Month';
+                trimmedLabels = [prevLabel, ...trimmedLabels];
+                trimmedData = [null, ...trimmedData];        // no pink dot for the prior month
+                trimmedTier = [tierLM, ...trimmedTier];      // green Tier-LM dot only
+            }
+
+            // Center the real data: pad an EQUAL number of empty slots on each side so the
+            // data cluster always sits dead-center, regardless of how many points there are.
+            const MIN_WIDTH = 5;
+            if (trimmedLabels.length < MIN_WIDTH) {
+                const padEach = Math.ceil((MIN_WIDTH - trimmedLabels.length) / 2);
+                const blanks = () => Array(padEach).fill(null);
+                trimmedLabels = [...Array(padEach).fill(''), ...trimmedLabels, ...Array(padEach).fill('')];
+                trimmedData  = [...blanks(), ...trimmedData, ...blanks()];
+                trimmedTier  = [...blanks(), ...trimmedTier, ...blanks()];
+            }
         }
 
-        // Center the real data: pad an EQUAL number of empty slots on each side so the
-        // data cluster always sits dead-center, regardless of how many points there are.
-        const MIN_WIDTH = 5;
-        if (trimmedLabels.length < MIN_WIDTH) {
-            const padEach = Math.ceil((MIN_WIDTH - trimmedLabels.length) / 2);
-            const blanks = () => Array(padEach).fill(null);
-            trimmedLabels = [...Array(padEach).fill(''), ...trimmedLabels, ...Array(padEach).fill('')];
-            trimmedData  = [...blanks(), ...trimmedData, ...blanks()];
-            trimmedTier  = [...blanks(), ...trimmedTier, ...blanks()];
-        }
+        const tabLabelEl = document.querySelector('.chart-tab[data-period="history"]');
+        if (tabLabelEl && !allTimeData) tabLabelEl.textContent = '6-Month';
 
         console.log('DEBUG - Chart labels:', trimmedLabels);
         console.log('DEBUG - Chart dataPoints:', trimmedData);
@@ -1255,27 +1404,49 @@ function initPerformanceChart() {
         datasets: [{
             label: 'My Diamonds',
             data: trimmedData,
-            borderColor: '#ff0044',
-            backgroundColor: 'rgba(255, 0, 68, 0.1)',
+            borderColor: allTimeOverride ? (c => {
+                const { ctx: g, chartArea: a } = c.chart;
+                if (!a) return '#c084fc';
+                const gr = g.createLinearGradient(a.left, 0, a.right, 0);
+                ['#ff6ec7', '#c084fc', '#7dd3fc', '#6ee7b7', '#fde68a', '#ff9ecf'].forEach((col, i, arr) => gr.addColorStop(i / (arr.length - 1), col));
+                return gr;
+            }) : '#ff0044',
+            backgroundColor: allTimeOverride ? (c => {
+                const { ctx: g, chartArea: a } = c.chart;
+                if (!a) return 'rgba(192,132,252,0.15)';
+                const gr = g.createLinearGradient(0, a.top, 0, a.bottom);
+                gr.addColorStop(0, 'rgba(255,110,199,0.38)');
+                gr.addColorStop(0.5, 'rgba(192,132,252,0.18)');
+                gr.addColorStop(1, 'rgba(125,211,252,0.02)');
+                return gr;
+            }) : 'rgba(255, 0, 68, 0.1)',
             fill: true,
             tension: 0.4,
             borderWidth: 3,
-            pointBackgroundColor: '#ff0044',
-            pointBorderColor: '#fff',
+            pointBackgroundColor: allTimeOverride ? '#fff' : '#ff0044',
+            pointBorderColor: allTimeOverride ? (c => c.dataIndex === atBestIdx ? '#fde68a' : '#c084fc') : '#fff',
             pointBorderWidth: 2,
-            pointRadius: hasRealData ? 4 : 6,
+            pointRadius: allTimeOverride
+                ? (c => (c.dataIndex === atBestIdx || c.dataIndex >= trimmedData.length - 2) ? 4 : 0)
+                : (hasRealData ? 4 : 6),
+            pointHoverRadius: 5,
+            spanGaps: !!allTimeOverride,
+            // Current month is still in progress: draw its connector dashed
+            segment: allTimeOverride ? {
+                borderDash: c => c.p1DataIndex === trimmedData.length - 1 ? [6, 6] : undefined
+            } : undefined,
             yAxisID: 'y'
         },
         {
             label: 'Tier',
             data: trimmedTier,
-            borderColor: '#00ff88',
+            borderColor: allTimeOverride ? '#6ee7b7' : '#00ff88',
             backgroundColor: 'transparent',
             borderWidth: 2,
             borderDash: [5, 5],
             tension: 0,
             pointRadius: 4,
-            pointBackgroundColor: '#00ff88',
+            pointBackgroundColor: allTimeOverride ? '#6ee7b7' : '#00ff88',
             yAxisID: 'y1'
         }]
     };
@@ -1290,12 +1461,59 @@ function initPerformanceChart() {
     // Detect mobile for smaller chart elements
     const isMobile = window.innerWidth < 768;
     
+    // Unicorn horn rising from her best month (all-time view only)
+    const unicornHornPlugin = {
+        id: 'unicornHorn',
+        afterDatasetsDraw(chart) {
+            if (!allTimeOverride || atBestIdx < 0) return;
+            const pt = chart.getDatasetMeta(0).data[atBestIdx];
+            if (!pt) return;
+            const { x, y } = pt.getProps(['x', 'y'], true);
+            const g = chart.ctx, H = isMobile ? 34 : 46, W = isMobile ? 11 : 14;
+            g.save();
+            g.translate(x, y - 3);
+            g.rotate(-0.14);
+            g.beginPath();
+            g.moveTo(-W / 2, 0);
+            g.quadraticCurveTo(-W / 4, -H * 0.55, 0, -H);
+            g.quadraticCurveTo(W / 4, -H * 0.55, W / 2, 0);
+            g.closePath();
+            const grad = g.createLinearGradient(0, 0, 0, -H);
+            grad.addColorStop(0, '#ff9ecf');
+            grad.addColorStop(0.5, '#fde68a');
+            grad.addColorStop(1, '#fffbe6');
+            g.fillStyle = grad;
+            g.shadowColor = 'rgba(253,230,138,0.85)';
+            g.shadowBlur = 14;
+            g.fill();
+            g.shadowBlur = 0;
+            g.clip();
+            g.strokeStyle = 'rgba(192,132,252,0.8)';
+            g.lineWidth = 2;
+            for (let i = 1; i <= 5; i++) {
+                const yy = -H * i / 6;
+                g.beginPath();
+                g.moveTo(-W / 2, yy + 5);
+                g.lineTo(W / 2, yy - 5);
+                g.stroke();
+            }
+            g.restore();
+            g.save();
+            g.font = (isMobile ? 11 : 13) + 'px sans-serif';
+            g.textAlign = 'center';
+            g.fillText('✨', x + (isMobile ? 10 : 13), y - H - 2);
+            g.restore();
+        }
+    };
+
     performanceChart = new Chart(ctx, {
         type: 'line',
         data: data,
+        plugins: allTimeOverride ? [unicornHornPlugin] : [],
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { top: allTimeOverride ? (isMobile ? 40 : 54) : 0 } },
             interaction: {
                 mode: 'index',
                 intersect: false
@@ -1309,8 +1527,8 @@ function initPerformanceChart() {
                     }
                 },
                 tooltip: {
-                    backgroundColor: '#1a1a1a',
-                    borderColor: '#333',
+                    backgroundColor: allTimeOverride ? '#1b1326' : '#1a1a1a',
+                    borderColor: allTimeOverride ? '#c084fc' : '#333',
                     borderWidth: 1,
                     titleColor: '#fff',
                     bodyColor: '#ccc',
@@ -1326,6 +1544,7 @@ function initPerformanceChart() {
                             }
                             const v = context.parsed.y;
                             if (v === null || v === undefined || isNaN(v)) return null;
+                            if (allTimeOverride && context.dataIndex === atBestIdx) return formatNumber(v) + ' 💎  🦄 best month';
                             return formatNumber(v) + ' 💎';
                         }
                     }
@@ -1349,16 +1568,27 @@ function initPerformanceChart() {
                     min: 1,
                     max: 10,
                     ticks: {
-                        color: '#00ff88',
+                        color: allTimeOverride ? '#6ee7b7' : '#00ff88',
                         font: { size: 9 },
                         stepSize: 1,
                         callback: v => 'T' + v
                     }
                 },
                 x: {
-                    offset: true,
+                    offset: !allTimeOverride,
                     grid: { display: false },
-                    ticks: {
+                    ticks: allTimeOverride ? {
+                        // Years only along the bottom; tooltips carry the month
+                        color: '#888',
+                        font: { size: isMobile ? 10 : 11 },
+                        autoSkip: false,
+                        maxRotation: 0,
+                        callback: function (v, i) {
+                            const l = this.getLabelForValue(v) || '';
+                            if (i === trimmedLabels.length - 1) return 'Now';
+                            return l.indexOf('Jan') === 0 ? '20' + l.slice(-3).replace("'", '').trim() : '';
+                        }
+                    } : {
                         color: '#888',
                         font: { size: isMobile ? 8 : 10 }
                     }
@@ -1369,10 +1599,20 @@ function initPerformanceChart() {
     
     // Chart tabs - only real data, no estimation
     document.querySelectorAll('.chart-tab').forEach(tab => {
+        if (tab.dataset.bound) return; // initPerformanceChart can re-run on toggle; bind once
+        tab.dataset.bound = '1';
         tab.addEventListener('click', function() {
+            if (allTimeData) {
+                // Toggle between her All-Time view and the standard 6-month chart
+                const wantAllTime = this.dataset.period === 'alltime';
+                if (wantAllTime === allTimeActive) return;
+                allTimeActive = wantAllTime;
+                initPerformanceChart();
+                return;
+            }
             document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
             this.classList.add('active');
-            
+
             // Always show real 6-month historical data with month names
             performanceChart.data.labels = labels;
             if (hasRealData) {
@@ -1434,7 +1674,9 @@ function initPerformanceChart() {
             <i class="fas fa-calculator"></i>
             <span>${formatNumber((myData.diamonds || 0) / (myData.hours || 1))} diamonds per hour</span>
         </div>
+        ${allTimeInsights()}
     `;
+    if (window.LifetimeChart && !allTimeData) LifetimeChart.attach({ uid: myData.creatorId, currentDiamonds: myData.diamonds || 0 });
     
     console.log('DEBUG - Chart created successfully');
     
@@ -1563,6 +1805,33 @@ function updateHistory() {
         }
     }
     
+    // All-time override (opt-in by username): prepend her earlier months ahead of the
+    // standard 6-month window. Older months have diamonds only — $ is estimated at 0.005,
+    // bonus/tier/days/hours weren't tracked. Everyone else: untouched.
+    let atOffset = 0;
+    let periodsOut = periods;
+    if (allTimeOverride && allTimeOverride.diamondsHistory && trendMonths.length >= 6 && earningsData.length >= 6) {
+        const atM = allTimeOverride.months || [], atH = allTimeOverride.diamondsHistory;
+        const cut = atM.indexOf(trendMonths[0]);
+        const end = cut >= 0 ? cut : atM.length;
+        let first = atH.findIndex(v => v != null && v > 0);
+        if (first < 0) first = 0;
+        const pre = [], preP = [];
+        for (let i = first; i < end; i++) {
+            const d = atH[i] || 0;
+            const rev = Math.round(d * 0.005);
+            pre.push({ diamonds: d, revenue: '$' + rev.toLocaleString('en-US'), rawRevenue: rev, bonus: 0, bonusStr: '--', tier: null });
+            preP.push(atM[i]);
+        }
+        atOffset = pre.length;
+        earningsData = [...pre, ...earningsData];
+        periodsOut = [...preP, ...trendMonths].map(m => {
+            const q = m.split(' ');
+            return q.length === 2 ? q[0].slice(0, 3) + " '" + q[1].slice(2) : m;
+        });
+    }
+    historyIndexOffset = atOffset;
+
     // Resolve this creator's trend record for per-month Days/Hours. Done independently of the
     // earnings-history path above (which leaves `trends` null for creators with a myData.earningsHistory).
     let hdTrend = creatorTrends[myData.username];
@@ -1575,7 +1844,7 @@ function updateHistory() {
     const hoursHist = (hdTrend && hdTrend.hoursHistory) || [];
 
     // Build rows with calculated changes using Revenue + Bonus
-    const rows = periods.map((period, index) => {
+    const rows = periodsOut.map((period, index) => {
         const data = earningsData[index] || { diamonds: 0, revenue: '$0.00', rawRevenue: 0, bonus: 0, bonusStr: '--', tier: null };
         const diamonds = parseInt(data.diamonds) || 0;
         const prevData = index > 0 ? earningsData[index - 1] : null;
@@ -1602,13 +1871,13 @@ function updateHistory() {
             bonus: data.bonusStr,
             bonusRaw: data.bonus || 0,
             tier: data.tier ?? null,
-            days: (daysHist[index] ?? -1),
-            hours: (hoursHist[index] ?? -1),
+            days: (daysHist[index - atOffset] ?? -1),
+            hours: (hoursHist[index - atOffset] ?? -1),
             change: change
         };
     });
 
-    historyPeriods = periods;
+    historyPeriods = periodsOut;
     historyRowsData = rows;
     historyTrends = trends;
 
@@ -1617,9 +1886,9 @@ function updateHistory() {
 
     // Filter out months with no data (newer creators won't have all 6 months),
     // but keep each rendered row's true index (into rows/trends arrays) for the click handler.
-    document.getElementById('historyTableBody').innerHTML = rows.map((r, index) => ({ r, index }))
-        .filter(({ r }) => r.diamonds > 0)
-        .map(({ r, index }) => {
+    const histList = rows.map((r, index) => ({ r, index })).filter(({ r }) => r.diamonds > 0);
+    if (allTimeOverride) histList.reverse(); // long all-time list reads newest first
+    document.getElementById('historyTableBody').innerHTML = histList.map(({ r, index }) => {
         const isChange = r.change !== '--';
         const changeClass = isChange ? (r.change.includes('↑') ? 'up' : 'down') : '';
         const changeIcon = isChange ? (r.change.includes('↑') ? 'fa-arrow-up' : 'fa-arrow-down') : '';
@@ -1657,6 +1926,9 @@ function formatChangeBadge(change) {
 
 function getRankForMonth(username, monthIndex) {
     if (!username) return null;
+    // Rows prepended by the all-time override predate the trends window — no rank data.
+    monthIndex = monthIndex - (historyIndexOffset || 0);
+    if (monthIndex < 0) return null;
 
     // Firestore path — creatorTrends only holds this one creator (the public
     // multi-creator trends fetch is skipped), so a cross-creator sort here
@@ -1725,13 +1997,16 @@ function renderMonthAchievements(index) {
     const curTier = row.tier || 0;
     const tierUp = prevTier > 0 && curTier > prevTier;
     const rank = getRankForMonth(myData.username, index);
+    // Growth Star: tier went up vs the previous month. (Rank movement was tried and
+    // rejected — among ~1,400 creators it lit 35% of all months, i.e. noise.)
+    const grew = tierUp;
 
     const unlocked = [
         row.diamonds >= 1000000,            // Million Diamond Club
         (row.days ?? -1) >= 22,             // Stream Master  (days-based)
         (row.bonusRaw || 0) > 0,            // Reward King
         (row.hours ?? -1) >= 90,            // Hour Crusher   (hours-based)
-        tierUp,                             // Growth Star
+        grew,                               // Growth Star (tier up or rank up)
         rank !== null && rank <= 10         // Top 10
     ];
 

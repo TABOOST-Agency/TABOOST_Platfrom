@@ -10,7 +10,7 @@
     <link rel="icon" type="image/jpeg" href="images/taboost-genie.jpg">
     <!-- Creator preview passkey/session rules. Classic script, so it runs before the
          deferred modules below that read window.TB_PREVIEW. -->
-    <script src="js/preview-config.js?v=202609221200"></script>
+    <script src="js/preview-config.js?v=202611170404"></script>
     <!-- Firebase SDK -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
@@ -803,7 +803,7 @@
             <div class="section-header">
                 <h2><i class="fas fa-chart-line" style="color: var(--taboost-red);"></i> History Chart</h2>
                 <div class="chart-tabs">
-                    <button class="chart-tab active" data-period="history">6 Month History</button>
+                    <button class="chart-tab active" data-period="history">6-Month</button>
                 </div>
             </div>
             <div class="chart-container">
@@ -1041,13 +1041,14 @@
         </div>
     </div>
 
-    <script src="js/csv-data-loader.js?v=202608032115"></script>
-    <script src="js/rewards-data.js?v=202608021926"></script>
-    <script src="js/events-data.js?v=202608021926"></script>
-    <script src="js/weekly-calendar-data.js?v=202611071900"></script>
-    <script src="js/sheets-data.js?v=202608021926"></script>
-    <script src="js/score-nudge.js?v=202611061300"></script>
-    <script src="js/creator-dashboard.js?v=202611062130"></script>
+    <script src="js/csv-data-loader.js?v=202611170404"></script>
+    <script src="js/rewards-data.js?v=202611170404"></script>
+    <script src="js/events-data.js?v=202611170404"></script>
+    <script src="js/weekly-calendar-data.js?v=202611170404"></script>
+    <script src="js/sheets-data.js?v=202611170404"></script>
+    <script src="js/score-nudge.js?v=202611170404"></script>
+    <script src="js/lifetime-chart.js?v=202611170404"></script>
+    <script src="js/creator-dashboard.js?v=202612042002"></script>
     <script type="module">
         // Initialize dashboard with Firebase user
         import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
