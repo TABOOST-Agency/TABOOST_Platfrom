@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex,nofollow">
+<title>Ambassadors - TABOOST</title>
+<link rel="icon" type="image/jpeg" href="images/taboost-genie.jpg">
+<link rel="stylesheet" href="css/manager-hub.css?v=202612221900">
+</head>
+<body>
+<div class="wrap" id="app" style="display:none">
+  <header>
+    <div class="brand"><img src="images/taboost-genie.jpg" alt="TABOOST"><i></i><h1>Ambassadors</h1></div>
+    <div class="actions">
+      <button class="hb ic" id="bell" title="Milestones" aria-label="Milestones"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="bellN" style="display:none">0</span></button>
+      <button class="hb" id="logoutBtn">Lock</button>
+      <button class="hb primary" id="recruitBtn" title="Send a new recruit to Levi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lg">Add </span>Recruit</button>
+    </div>
+  </header>
+  <p class="meta"><span id="who">Loading…</span> · <span id="stamp"></span></p>
+  <nav id="switcher" aria-label="Ambassadors"></nav>
+  <div id="hubBody">
+    <div id="stats"></div>
+
+    <section id="amb" class="amb" aria-labelledby="ambTitle">
+      <div class="sh">
+        <div><h2 id="ambTitle">Ambassador program</h2><p class="eyebrow" id="ambLabel" style="margin:4px 0 0"></p></div>
+        <span class="sp"></span>
+        <button class="hb primary" data-recruit><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add Recruit</button>
+      </div>
+      <div class="terms" id="terms"></div>
+    </section>
+
+    <section id="dia">
+      <div class="sh"><h2>200K diamonds</h2><small id="diaNote"></small></div>
+      <div id="diaBody" class="wgrid"></div>
+    </section>
+
+    <section id="watch">
+      <div class="sh"><h2>Milestones</h2><span class="sp"></span>
+        <div class="seg" id="kinds"><button data-kind="all" class="on">All</button><button data-kind="score">Score</button><button data-kind="days">Days</button><button data-kind="hours">Hours</button><button data-kind="tier">Tier</button></div>
+      </div>
+      <div id="watchBody"></div>
+    </section>
+
+    <section>
+      <div class="sh"><h2>Roster</h2><small><span id="rosterCount">0</span> creators</small></div>
+      <div id="tools">
+        <input type="search" id="q" placeholder="Search creators">
+        <select id="agentSel" hidden aria-label="Agent"></select>
+        <select id="sortBy" aria-label="Sort"><option value="close">Closest to a score milestone</option><option value="score">Highest score</option><option value="dia">Most diamonds</option><option value="name">Name</option></select>
+        <label><input type="checkbox" id="fActive" checked> Active only</label>
+      </div>
+      <div id="roster"></div>
+    </section>
+  </div>
+</div>
+<div id="modalBg"><div id="modal" role="dialog" aria-modal="true"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="js/manager-hub.js?v=202612221900"></script>
+<div id="gate"><form id="gateForm"><img src="images/taboost-genie.jpg" alt="TABOOST"><h2>Ambassadors</h2><p>Enter the ambassador password</p><input type="password" id="gatePw" autocomplete="off" autofocus placeholder="Password"><button type="submit">Unlock</button><p id="gateErr"></p></form></div>
+<script>
+// The pay terms are encrypted (AES-GCM, key = PBKDF2 of the password). Unlocking = decrypting them, so nothing here
+// reveals the terms or the password. Creator stats come from the same public CSV as the rest of the site.
+// Change the terms or the password with scripts/encrypt-ambassador-terms.ts, which rewrites the LOCKED line.
+var LOCKED={"iter":600000,"salt":"idBrZzU8ZmdFzOA26Qt2CA==","iv":"RfmyCBrAxE8EEKDa","data":"IwQ3HIfHavhlaBPptCPC4cJqCys6lIo2TtgNkWS07hhVJrw1+27/eEbiPPUbgEtd0lajPGIOpyl5mHoKDPc7G2naQs3g0+Lyhpi8ePcwaC4ZsESEBcnc5XUD/dKmxfE3sYsN0lH+0omaZ5QUWXOV/thxoD341ANNGCuaWKkVTRVk+MYa5e1pffUHWj9FidLKbBTEf5i/JTOwFqqCQw6Jglzuqn4Bw8toqWdW/umdpFP5uI9sIeWpbX6FdP9giB4iokNsOtRQUIt9iXqw94VrT0eMHcNZ+0WE6g+nb9S9GmWiTfDl+Yl9Mc0lTjXErsBItUaEXJKoLlrwtfaqkk5IOTgyh9JAjGh0DhMWUbjVV5ITZ2Kn1d281qm590iFJR2uuIls4nWeWRd7YsRFI73Z4dwU3Ul0CeCI2TJZTOG/IjLnSB/jaBg6muZdBNuGqa9Z//QVz1eET5hIDhTweOEGltp0KVI5wnHovTQBxn4mP3WmHm9h2HQCb0APf8g3/0QYwHFtli4ZwPrGfqkd9d7jHevBA36zm6GQr63c1f+ab6qQ3h9+l1ssbsL3RKw76zHGoO1BvUBSvWI6Jv/PGHTcU1/VA4ba5u8+dnGt4DaEqZN5qL2qrf1peOIidTu/vTmA2kpq6Tt4262KThDPFTJdriYPatUBBfLkJVornRN1qxPfbnOP5gVas6/P/duzj32MeQgfsjc="};
+var LS='amb_key_v1';
+function el(id){return document.getElementById(id)}
+function bytes(b64){return Uint8Array.from(atob(b64),function(c){return c.charCodeAt(0)})}
+function keyFrom(pw){
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']).then(function(k){
+    return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes(LOCKED.salt),iterations:LOCKED.iter},k,256)
+  }).then(function(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b)))});
+}
+function unlock(key){
+  return crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['decrypt']).then(function(k){
+    return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(LOCKED.iv)},k,bytes(LOCKED.data))
+  }).then(function(b){return JSON.parse(new TextDecoder().decode(b))});
+}
+function start(t){
+  el('ambLabel').textContent=t.label;el('diaNote').textContent=t.bonusNote;
+  t.terms.forEach(function(x){var d=document.createElement('div');d.className='term';
+    [['b',x.amount],['span',x.title],['small',x.note]].forEach(function(p){var e=document.createElement(p[0]);e.textContent=p[1];d.appendChild(e)});el('terms').appendChild(d)});
+  el('gate').style.display='none';el('app').style.display='';
+  ManagerHub.init({manager:'*',canSwitch:true,program:'ambassador'});
+}
+el('logoutBtn').onclick=function(){try{localStorage.removeItem(LS)}catch(e){}location.reload()};
+el('gateForm').onsubmit=function(e){e.preventDefault();el('gateErr').textContent='';
+  keyFrom(el('gatePw').value.trim()).then(function(key){return unlock(key).then(function(t){try{localStorage.setItem(LS,key)}catch(e){}start(t)})})
+  .catch(function(){el('gateErr').textContent='Wrong password';el('gatePw').select()})};
+(function(){var k=null;try{k=localStorage.getItem(LS)}catch(e){}if(k)unlock(k).then(start,function(){try{localStorage.removeItem(LS)}catch(e){}})})();
+</script>
+</body>
+</html>

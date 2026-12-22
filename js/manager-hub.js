@@ -89,13 +89,13 @@
   }
 
   /* ───────────── Milestones ───────────── */
-  // Ambassador program (proposed, Marco 2026-12-13): $100 when a creator reaches 200K monthly diamonds.
+  // 200K monthly diamonds: shown on the Ambassadors page only (ambassadors.html), never in the Manager Hub.
   // "Close" = 85% of the way there (170K+), the same closeness rule the tier goal uses.
   var DIA_BONUS = 200000;
   function k(n) { return n >= 1000 ? Math.round(n / 1000) + 'K' : String(Math.round(n)); }
 
   // Which score thresholds a creator is near / has crossed. `prev` = last-seen snapshot (or null).
-  function milestonesFor(c, prev) {
+  function milestonesFor(c, prev, withDia) {
     var items = [];
     var s = c.score;
 
@@ -133,7 +133,7 @@
       else if (pct >= 1 && prev && !prev.tierHit) items.push({ kind: 'tier', state: 'hit', big: false, gap: 0,
         title: 'Reached the tier diamond goal', pri: 54 });
     }
-    if (c.diamonds >= DIA_BONUS * 0.85 && c.diamonds < DIA_BONUS) {
+    if (withDia && c.diamonds >= DIA_BONUS * 0.85 && c.diamonds < DIA_BONUS) {
       var dg = DIA_BONUS - c.diamonds;
       items.push({ kind: 'dia', state: 'about', big: false, gap: dg,
         title: k(dg) + ' diamonds from 200K this month', pri: 63 + (dg / DIA_BONUS) * 10 });
@@ -184,14 +184,38 @@
     { key: 'LEVI', label: 'Levi', alias: ['LEVI'] }, { key: 'DIEGO', label: 'Diego', alias: ['DIEGO', 'DYLAN'] },
     { key: 'OTHER', label: 'Other', alias: [] }
   ];
-  var TEAM_ALIASES = [].concat.apply([], TEAM.map(function (t) { return t.alias; }));
-  function teamOf(key) { return TEAM.filter(function (t) { return t.key === key; })[0]; }
+  // Ambassadors page tabs. New ambassador = one line here; their creators are the sheet rows whose Agent is that name.
+  var AMBASSADORS = [
+    { key: 'VICTORIA', label: 'Victoria', alias: ['VICTORIA'] },
+    { key: 'DIEGO', label: 'Diego', alias: ['DIEGO', 'DYLAN'] }
+  ];
+  function aliasesOf(list) { return [].concat.apply([], list.map(function (t) { return t.alias; })); }
+  function teamOf(key, list) { return (list || TEAM).filter(function (t) { return t.key === key; })[0]; }
   function isTeam(c, aliases) { return c.managers.some(function (m) { return aliases.indexOf(m) >= 0; }) || aliases.indexOf(c.recruiter) >= 0; }
+
+  // Creators on one tab. `amb` = Ambassadors page, where '*' means every ambassador's creators, not the whole agency.
+  function rosterOf(all, name, amb) {
+    var list = amb ? AMBASSADORS : TEAM, t = teamOf(name, list);
+    return all.filter(function (c) {
+      if (amb && name === '*') return isTeam(c, aliasesOf(AMBASSADORS));
+      if (t && name === 'OTHER') return !isTeam(c, aliasesOf(TEAM));
+      if (t) return isTeam(c, t.alias);
+      return name === '*' ? true : (c.managers.indexOf(name) >= 0 || c.recruiter === name);
+    });
+  }
+  // The 200K lists: closest first, and who is already there this month.
+  function dia200(creators) {
+    var by = function (a, b) { return b.diamonds - a.diamonds; };
+    return {
+      about: creators.filter(function (c) { return c.diamonds >= DIA_BONUS * 0.85 && c.diamonds < DIA_BONUS; }).sort(by),
+      reached: creators.filter(function (c) { return c.diamonds >= DIA_BONUS; }).sort(by)
+    };
+  }
 
   var core = {
     parseCsv: parseCsv, normalizeHandle: normalizeHandle, parseCreators: parseCreators, milestonesFor: milestonesFor,
     snapshotOf: snapshotOf, signature: signature, managerNames: managerNames,
-    TEAM: TEAM, teamOf: teamOf, isTeam: isTeam,
+    TEAM: TEAM, AMBASSADORS: AMBASSADORS, rosterOf: rosterOf, dia200: dia200, teamOf: teamOf, isTeam: isTeam,
     BIG_SCORES: BIG_SCORES, ALL_SCORES: ALL_SCORES, DIA_BONUS: DIA_BONUS
   };
   root.ManagerHub = { core: core };
@@ -208,17 +232,11 @@
   function safeGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function safeSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
 
-  var S = { all: [], stamp: '', viewing: '', canSwitch: false, prevSnap: null, filters: { q: '', agent: '', activeOnly: true, kind: 'all', sort: 'close' }, byUser: {} };
+  var S = { all: [], stamp: '', viewing: '', canSwitch: false, amb: false, prevSnap: null, filters: { q: '', agent: '', activeOnly: true, kind: 'all', sort: 'close' }, byUser: {} };
 
-  function rosterFor(name) {
-    var t = teamOf(name);
-    return S.all.filter(function (c) {
-      if (t && name === 'OTHER') return !isTeam(c, TEAM_ALIASES);
-      if (t) return isTeam(c, t.alias);
-      return name === '*' ? true : (c.managers.indexOf(name) >= 0 || c.recruiter === name);
-    });
-  }
-  function viewLabel(k) { var t = teamOf(k); return t ? t.label : (k === '*' ? 'All' : title(k)); }
+  function team() { return S.amb ? AMBASSADORS : TEAM; }
+  function rosterFor(name) { return rosterOf(S.all, name, S.amb); }
+  function viewLabel(k) { var t = teamOf(k, team()); return t ? t.label : (k === '*' ? 'All' : title(k)); }
   function pickerTab() { return S.viewing === 'OTHER' || S.viewing === '*'; }
   function showsManager() { return pickerTab() && !S.filters.agent; }
 
@@ -228,12 +246,14 @@
     return roster.map(function (c) {
       var prev = S.prevSnap ? S.prevSnap[c.user.toLowerCase()] : null;
       if (S.prevSnap && !prev) prev = null;
-      return { c: c, ms: milestonesFor(c, S.prevSnap ? (prev || { score: c.score, daysHit: true, hoursHit: true, tierHit: true }) : null) };
+      return { c: c, ms: milestonesFor(c, S.prevSnap ? (prev || { score: c.score, daysHit: true, hoursHit: true, tierHit: true }) : null, S.amb) };
     });
   }
 
+  var TAB_KEY = 'amb_tab_v1'; // Ambassadors page: last tab used on this device
   function init(opts) {
-    // opts: { csvUrl, manager: 'DIEGO' | '*', canSwitch, label }
+    // opts: { csvUrl, manager: 'DIEGO' | '*', canSwitch, label, program: 'ambassador' (Ambassadors page) }
+    S.amb = opts.program === 'ambassador';
     return fetch((opts.csvUrl || 'data/current.csv') + '?v=' + Date.now()).then(function (r) {
       if (!r.ok) throw new Error('current.csv ' + r.status);
       return r.text();
@@ -245,12 +265,13 @@
     }).then(function () {
       S.canSwitch = !!opts.canSwitch;
       S.viewing = opts.manager;
+      if (S.amb && teamOf(safeGet(TAB_KEY), AMBASSADORS)) S.viewing = safeGet(TAB_KEY);
       var names = managerNames(S.all);
-      if (opts.manager !== '*' && !teamOf(opts.manager) && !names[opts.manager]) {
+      if (opts.manager !== '*' && !teamOf(opts.manager, team()) && !names[opts.manager]) {
         $('hubBody').innerHTML = '<div class="empty"><h3>No creators linked to ' + esc(title(opts.manager)) + ' yet</h3><p>Ask Marco to confirm which manager name your account maps to.</p></div>';
         return;
       }
-      loadSnapshot(opts.manager === '*' ? 'ALL' : opts.manager);
+      loadSnapshot(S.viewing === '*' ? 'ALL' : S.viewing);
       renderSwitcher(names);
       bind();
       render();
@@ -293,7 +314,8 @@
   function renderSwitcher(names) {
     var el = $('switcher');
     if (!S.canSwitch) { el.innerHTML = ''; el.style.display = 'none'; return; }
-    var chips = TEAM.map(function (t) { return t.key; }).concat('*'); // All = every creator on the sheet
+    var keys = team().map(function (t) { return t.key; });
+    var chips = S.amb ? ['*'].concat(keys) : keys.concat('*'); // Manager Hub: All = every creator on the sheet
     el.innerHTML = chips.map(function (n) {
       return '<button class="chip' + (S.viewing === n ? ' on' : '') + '" data-mgr="' + esc(n) + '"' + (S.viewing === n ? ' aria-current="true"' : '') + '>' +
         esc(viewLabel(n)) + ' <b>' + rosterFor(n).length + '</b></button>';
@@ -303,6 +325,7 @@
       var b = e.target.closest('[data-mgr]'); if (!b) return;
       S.viewing = b.getAttribute('data-mgr');
       S.filters.agent = '';
+      if (S.amb) safeSet(TAB_KEY, S.viewing);
       loadSnapshot(S.viewing === '*' ? 'ALL' : S.viewing);
       renderSwitcher(names); render();
     };
@@ -311,7 +334,7 @@
   // Other and All tabs: pick one agent (ambassador) to see only their creators.
   function renderAgentSelect() {
     var sel = $('agentSel');
-    if (!pickerTab()) { sel.hidden = true; return; }
+    if (S.amb || !pickerTab()) { sel.hidden = true; return; }
     var counts = {};
     rosterFor(S.viewing).forEach(function (c) { c.managers.forEach(function (m) { counts[m] = (counts[m] || 0) + 1; }); });
     var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
@@ -357,9 +380,10 @@
     var rows = currentRows();
     S.rows = rows;
     var name = viewLabel(S.viewing);
-    $('who').textContent = pickerTab() && S.filters.agent ? title(S.filters.agent) + "'s creators" : S.viewing === '*' ? 'All creators' : S.viewing === 'OTHER' ? 'Other agents\u2019 creators' : name + "'s creators";
+    $('who').textContent = pickerTab() && S.filters.agent ? title(S.filters.agent) + "'s creators" : S.viewing === '*' ? (S.amb ? 'All ambassadors\u2019 creators' : 'All creators') : S.viewing === 'OTHER' ? 'Other agents\u2019 creators' : name + "'s creators";
     $('stamp').textContent = 'Sheet ' + (S.stamp || '?') + (S.baselineDate ? ' · changes since ' + niceDate(S.baselineDate) : '');
     renderStats(rows);
+    if (S.amb) render200();
     renderWatch();
     renderRoster();
     var n = rows.reduce(function (a, r) { return a + r.ms.length; }, 0);
@@ -377,16 +401,34 @@
       ['200K diamonds', cs.filter(function (c) { return c.diamonds >= DIA_BONUS; }).length, 'dia'],
       ['Near 50, 70 or 90', near, 'near']
     ];
+    if (!S.amb) tiles = tiles.filter(function (t) { return t[2] !== 'dia'; });
+    $('stats').className = S.amb ? '' : 'six';
     $('stats').innerHTML = tiles.map(function (t) {
       return '<div class="stat ' + t[2] + '"><div class="v">' + esc(t[1]) + '</div><div class="l">' + esc(t[0]) + '</div></div>';
     }).join('');
+  }
+
+  // Ambassadors page: its own 200K lists. Uses the whole tab, so the "Active only" box can't hide someone close.
+  function render200() {
+    var all = rosterFor(S.viewing), d = dia200(all);
+    computeAll(all).forEach(function (r) { S.byUser[r.c.user.toLowerCase()] = r; });
+    var row = function (c, note, cls) {
+      return '<button class="mrow big ' + cls + '" data-open="' + esc(c.user) + '"><span class="mt"><b>' + esc(c.user) + '</b><small>' + esc(note) + '</small></span>' +
+        '<em>' + (S.viewing === '*' ? '<i>' + esc(titleList(c.manager)) + '</i>' : '') + fmt(c.diamonds) + '</em></button>';
+    };
+    var col = function (head, cls, rows, empty) {
+      return '<div class="wcol ' + cls + '"><h3>' + head + ' <span>' + rows.length + '</span></h3><div class="wlist">' + (rows.join('') || '<p class="none">' + empty + '</p>') + '</div></div>';
+    };
+    $('diaBody').innerHTML =
+      col('About to hit', 'aboutcol', d.about.map(function (c) { return row(c, fmt(DIA_BONUS - c.diamonds) + ' diamonds to go', 'about'); }), 'Nobody is past 170K yet.') +
+      col('Reached this month', 'hitcol', d.reached.map(function (c) { return row(c, 'Past 200K', 'hit'); }), 'Nobody yet this month.');
   }
 
   var KIND_LABEL = { score: 'Score', days: 'Days', hours: 'Hours', tier: 'Tier', dia: '200K' };
 
   function renderWatch() {
     var items = [];
-    (S.rows || []).forEach(function (r) { r.ms.forEach(function (m) { items.push({ m: m, c: r.c }); }); });
+    (S.rows || []).forEach(function (r) { r.ms.forEach(function (m) { if (m.kind !== 'dia') items.push({ m: m, c: r.c }); }); });
     if (S.filters.kind !== 'all') items = items.filter(function (i) { return i.m.kind === S.filters.kind; });
     items.sort(function (a, b) { return a.m.pri - b.m.pri; });
     var hit = items.filter(function (i) { return i.m.state === 'hit'; });
@@ -436,7 +478,7 @@
     $('rosterCount').textContent = rows.length;
     $('roster').innerHTML = rows.length ? rows.map(function (r) {
       var c = r.c, top = bestMilestone(r.ms);
-      var tags = (c.diamonds >= DIA_BONUS ? '<span class="tag dia">200K this month</span>' : '') +
+      var tags = (S.amb && c.diamonds >= DIA_BONUS ? '<span class="tag dia">200K this month</span>' : '') +
         (top && top.kind !== 'score' ? '<span class="tag ' + top.state + '">' + esc(top.title) + '</span>' : '') +
         (c.active ? '' : '<span class="tag">Inactive</span>');
       return '<button class="ccard' + (c.active ? '' : ' off') + '" data-open="' + esc(c.user) + '">' +
@@ -446,7 +488,7 @@
         '<span><i>Hours</i>' + c.hours + ' / ' + c.hrsGoal + miniBar(c.hours, c.hrsGoal) + '</span>' +
         '<span><i>Diamonds</i>' + short(c.diamonds) + miniBar(c.diamonds, c.tierGoal) + '</span></div>' +
         (tags ? '<div class="tags">' + tags + '</div>' : '') + '</button>';
-    }).join('') : '<div class="empty"><p>No creators match.</p></div>';
+    }).join('') : '<div class="empty"><p>' + (rosterFor(S.viewing).length ? 'No creators match.' : 'No creators linked yet.') + '</p></div>';
   }
 
   /* ───────────── Modal ───────────── */
@@ -467,15 +509,16 @@
       '<div class="grid2"><div><small>Live days</small><b>' + c.days + ' / ' + c.daysGoal + '</b></div>' +
       '<div><small>Hours</small><b>' + c.hours + ' / ' + c.hrsGoal + '</b></div>' +
       '<div><small>Diamonds this month</small><b>' + fmt(c.diamonds) + '</b></div>' +
-      '<div><small>To 200K</small><b>' + (c.diamonds >= DIA_BONUS ? 'Reached' : fmt(DIA_BONUS - c.diamonds)) + '</b></div>' +
+      (S.amb ? '<div><small>To 200K</small><b>' + (c.diamonds >= DIA_BONUS ? 'Reached' : fmt(DIA_BONUS - c.diamonds)) + '</b></div>' : '') +
       '<div><small>Tier</small><b>' + c.tier + (c.tierStatus && c.tierStatus !== '-' ? ' · ' + esc(c.tierStatus) : '') + '</b></div>' +
       '<div><small>To tier goal</small><b>' + (c.tierLeft > 0 ? fmt(c.tierLeft) : 'Reached') + '</b></div></div>' +
       (c.link && /^https:\/\/www\.tiktok\.com\//.test(c.link) ? '<a class="go" target="_blank" rel="noopener" href="' + esc(c.link) + '">Open TikTok</a>' : '') +
-      '<div class="addrw"><button type="button" class="go ghost" id="rwOpen">Add Reward</button>' +
+      (S.amb ? '' : '<div class="addrw"><button type="button" class="go ghost" id="rwOpen">Add Reward</button>' +
       '<form id="rwForm" hidden><input id="rwText" maxlength="120" placeholder="Reward (e.g. $50 bonus, free sample box)" required>' +
       '<textarea id="rwNote" maxlength="400" rows="2" placeholder="Note (optional)"></textarea>' +
-      '<button type="submit" class="go" id="rwSend">Send to Info + Levi</button><p id="rwMsg" class="msg"></p></form></div>';
+      '<button type="submit" class="go" id="rwSend">Send to Info + Levi</button><p id="rwMsg" class="msg"></p></form></div>');
     $('modalBg').classList.add('open');
+    if (S.amb) return; // Add Reward is a manager tool
     $('rwOpen').onclick = function () { this.hidden = true; $('rwForm').hidden = false; $('rwText').focus(); };
     $('rwForm').onsubmit = function (e) { e.preventDefault(); sendReward(c); };
   }
