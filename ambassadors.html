@@ -9,6 +9,13 @@
 <title>Ambassadors - TABOOST</title>
 <link rel="icon" type="image/jpeg" href="images/taboost-genie.jpg">
 <link rel="stylesheet" href="css/manager-hub.css?v=202612221900">
+<style>
+/* Login page: pay box above the password form. After login the same box moves into the page. */
+#gate{overflow-y:auto}
+#gateIn{margin:auto;width:min(1072px,100%);display:grid;gap:28px;justify-items:center;padding:16px 0}
+#gateIn>.brand{justify-content:center}
+#gateIn>.amb{width:100%}
+</style>
 </head>
 <body>
 <div class="wrap" id="app" style="display:none">
@@ -27,15 +34,14 @@
 
     <section id="amb" class="amb" aria-labelledby="ambTitle">
       <div class="sh">
-        <div><h2 id="ambTitle">Ambassador program</h2><p class="eyebrow" id="ambLabel" style="margin:4px 0 0"></p></div>
+        <div><h2 id="ambTitle">Ambassador program</h2><p class="eyebrow" style="margin:4px 0 0">Ambassador compensation</p></div>
         <span class="sp"></span>
         <button class="hb primary" data-recruit><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add Recruit</button>
       </div>
-      <div class="terms" id="terms"></div>
     </section>
 
     <section id="dia">
-      <div class="sh"><h2>200K diamonds</h2><small id="diaNote"></small></div>
+      <div class="sh"><h2>200K diamonds</h2><small>$100 bonus when a creator reaches 200K in a month</small></div>
       <div id="diaBody" class="wgrid"></div>
     </section>
 
@@ -62,12 +68,24 @@
 <div id="toasts" aria-live="polite"></div>
 
 <script src="js/manager-hub.js?v=202612222100"></script>
-<div id="gate"><form id="gateForm"><img src="images/taboost-genie.jpg" alt="TABOOST"><h2>Ambassadors</h2><p>Enter the ambassador password</p><input type="password" id="gatePw" autocomplete="off" autofocus placeholder="Password"><button type="submit">Unlock</button><p id="gateErr"></p></form></div>
+<div id="gate"><div id="gateIn">
+  <div class="brand"><img src="images/taboost-genie.jpg" alt="TABOOST"><i></i><h1>Ambassadors</h1></div>
+  <section class="amb" aria-labelledby="gateTitle" style="margin:0">
+    <div class="sh"><div><h2 id="gateTitle">Ambassador program</h2><p class="eyebrow" style="margin:4px 0 0">Ambassador compensation</p></div></div>
+    <div class="terms" id="terms">
+      <div class="term"><b>$400</b><span>Monthly base compensation</span><small>Part-time recruiting engagement</small></div>
+      <div class="term"><b>$50</b><span>Per activated creator</span><small>Must meet initial linking requirements</small></div>
+      <div class="term"><b>$100</b><span>Creator performance bonus</span><small>Upon reaching 200K monthly diamonds</small></div>
+      <div class="term"><b>1%</b><span>Ongoing performance commission</span><small>Subject to existing agent eligibility requirements</small></div>
+    </div>
+  </section>
+  <form id="gateForm"><h2>Ambassador login</h2><input type="password" id="gatePw" autocomplete="current-password" aria-label="Password" placeholder="Password"><button type="submit">Log in</button><p id="gateErr" role="alert"></p></form>
+</div></div>
 <script>
-// The pay terms are encrypted (AES-GCM, key = PBKDF2 of the password). Unlocking = decrypting them, so nothing here
-// reveals the terms or the password. Creator stats come from the same public CSV as the rest of the site.
-// Change the terms or the password with scripts/encrypt-ambassador-terms.ts, which rewrites the LOCKED line.
-var LOCKED={"iter":600000,"salt":"0bvF427xTowtRKj2fxv8Bw==","iv":"U8FNfskzQ/crGP9Y","data":"6g9BOjUx/fbtOZDebCSsJY7sdDl9dor6ji0bqggXohpA4rdO9F3OU19bD7O38ktwdSQR99U/hn2qURQnfNqRnplNAGMYZOA1BV7cb9Zm2d0rWQ0ZBU9LWjDGSbyDxF40EvKGkDTdwTj+rR+vKRNiua1eH1Lg2VW3nRvpazoPMI85YoRXrDOg1vitFptn7wjhFL7kBpPLUISL8wfr+h1H+DcTCPHTl01Ig+ko+iOzWvmkucW0BO8s9wcdSp9bEnAfHcautjzo2ClD6dsSoDKLYUBka21HrvWaH1MDjVuMC2ZH2Qw3Fiu4raD8GaM87hbVEz3BYy2KlJvan5D9JfcykRrFuQzdWbvYdHyL/4elKn+HiyT8JSRW4DdQkio0ZWpa9sGzE61eQtQ8PalkfWWSjaO8TnWfATonmcbd4ThKUVoZI/GUmDKhhaqV04R9PQQNL8i033YqKYvNkPCGaUWqbk+yXxIaJXdDSQRWfP0vBEnkkGS7EGaDERLM3B3FCSkyaCfYJR5DET+9SwZagVqnfJbtLbD1MnV9lWtJEXZn4LpwFfFTVzBIIb1BS160fDLgTff5WMhdBYJwNCTjs1G9dhI52AXvvY9ico8PKeNgLKdZzjpNqzJqSBuEi4yZoCIyZfwD2rrXT2Uf0hnNUIoa9p78VpFbzzb+SPGD+C+D3Tp4caWekoS0wKKBorLrq8tfZd4pVrE="};
+// Password check: LOCKED only decrypts with the right password (AES-GCM, key = PBKDF2), so no password is published.
+// The pay terms are shown before login on purpose (Colin, 2026-12-22). Creator stats come from the site's public CSV.
+// Change the password with scripts/set-ambassador-password.ts, which rewrites the LOCKED line.
+var LOCKED={"iter":600000,"salt":"XjRTxfAd0M7mgsQKXsu38A==","iv":"+N0w3soD+tTviFEE","data":"QtA5dnqpgR5rHTWRK+xlNP2/"};
 var LS='amb_key_v1';
 function el(id){return document.getElementById(id)}
 function bytes(b64){return Uint8Array.from(atob(b64),function(c){return c.charCodeAt(0)})}
@@ -79,18 +97,16 @@ function keyFrom(pw){
 function unlock(key){
   return crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['decrypt']).then(function(k){
     return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(LOCKED.iv)},k,bytes(LOCKED.data))
-  }).then(function(b){return JSON.parse(new TextDecoder().decode(b))});
+  });
 }
-function start(t){
-  el('ambLabel').textContent=t.label;el('diaNote').textContent=t.bonusNote;
-  t.terms.forEach(function(x){var d=document.createElement('div');d.className='term';
-    [['b',x.amount],['span',x.title],['small',x.note]].forEach(function(p){var e=document.createElement(p[0]);e.textContent=p[1];d.appendChild(e)});el('terms').appendChild(d)});
+function start(){
+  el('amb').appendChild(el('terms'));
   el('gate').style.display='none';el('app').style.display='';
   ManagerHub.init({manager:'*',canSwitch:true,program:'ambassador'});
 }
 el('logoutBtn').onclick=function(){try{localStorage.removeItem(LS)}catch(e){}location.reload()};
 el('gateForm').onsubmit=function(e){e.preventDefault();el('gateErr').textContent='';
-  keyFrom(el('gatePw').value.trim()).then(function(key){return unlock(key).then(function(t){try{localStorage.setItem(LS,key)}catch(e){}start(t)})})
+  keyFrom(el('gatePw').value.trim()).then(function(key){return unlock(key).then(function(){try{localStorage.setItem(LS,key)}catch(e){}start()})})
   .catch(function(){el('gateErr').textContent='Wrong password';el('gatePw').select()})};
 (function(){var k=null;try{k=localStorage.getItem(LS)}catch(e){}if(k)unlock(k).then(start,function(){try{localStorage.removeItem(LS)}catch(e){}})})();
 </script>
