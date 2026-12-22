@@ -10,11 +10,35 @@
 <link rel="icon" type="image/jpeg" href="images/taboost-genie.jpg">
 <link rel="stylesheet" href="css/manager-hub.css?v=202612221900">
 <style>
-/* Login page: pay box above the password form. After login the same box moves into the page. */
-#gate{overflow-y:auto}
-#gateIn{margin:auto;width:min(1072px,100%);display:grid;gap:28px;justify-items:center;padding:16px 0}
-#gateIn>.brand{justify-content:center}
-#gateIn>.amb{width:100%}
+/* Login page: one card, pay rows on the left, login on the right. After login the pay box moves into the page
+   and picks up the shared 4-column look, so everything here is scoped to #gate. */
+#gate{overflow-y:auto;padding:24px 16px}
+#gateIn{margin:auto;width:min(880px,100%)}
+#gateHead{text-align:center;margin-bottom:32px}
+#gateHead img{width:56px;height:56px;border-radius:14px;display:block;margin:0 auto 18px}
+#gateHead h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.9px;line-height:1.15}
+#gateCard{display:grid;grid-template-columns:1.25fr 1fr;background:var(--s1);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+#gatePay{padding:32px 36px 20px}
+#gatePay h2,#gateForm h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-.2px;text-align:left}
+#gate .terms{display:block;margin-top:10px;border-top:0}
+#gate .term{display:grid;grid-template-columns:1fr auto;column-gap:20px;align-items:center;padding:16px 0;border:0}
+#gate .term+.term{border-top:1px solid var(--line)}
+#gate .term b{grid-column:2;grid-row:1/3;font-size:26px;font-variant-numeric:tabular-nums}
+#gate .term span{grid-column:1;margin:0;font-size:15px}
+#gate .term small{grid-column:1;margin-top:2px}
+#gateForm{width:auto;align-content:center;gap:12px;padding:32px 36px;border-left:1px solid var(--line);background:rgba(255,255,255,.02)}
+#gateForm input{width:100%;margin-top:6px;background:var(--bg);text-align:left;letter-spacing:normal}
+#gateForm input:focus{border-color:var(--pink)}
+#gateErr:empty{display:none}
+@media (max-width:700px){
+  #gateHead{margin-bottom:24px}
+  #gateHead h1{font-size:26px}
+  #gateCard{grid-template-columns:1fr}
+  #gatePay{padding:22px 20px 8px}
+  #gate .term{padding:14px 0}
+  #gate .term b{font-size:24px}
+  #gateForm{padding:22px 20px 24px;border-left:0;border-top:1px solid var(--line)}
+}
 </style>
 </head>
 <body>
@@ -69,17 +93,18 @@
 
 <script src="js/manager-hub.js?v=202612222100"></script>
 <div id="gate"><div id="gateIn">
-  <div class="brand"><img src="images/taboost-genie.jpg" alt="TABOOST"><i></i><h1>Ambassadors</h1></div>
-  <section class="amb" aria-labelledby="gateTitle" style="margin:0">
-    <div class="sh"><div><h2 id="gateTitle">Ambassador program</h2><p class="eyebrow" style="margin:4px 0 0">Ambassador compensation</p></div></div>
+  <div id="gateHead"><img src="images/taboost-genie.jpg" alt="TABOOST"><h1>Ambassador Program</h1></div>
+  <div id="gateCard">
+    <section id="gatePay" style="margin:0"><h2>Compensation</h2>
     <div class="terms" id="terms">
       <div class="term"><b>$400</b><span>Monthly base compensation</span><small>Part-time recruiting engagement</small></div>
       <div class="term"><b>$50</b><span>Per activated creator</span><small>Must meet initial linking requirements</small></div>
       <div class="term"><b>$100</b><span>Creator performance bonus</span><small>Upon reaching 200K monthly diamonds</small></div>
       <div class="term"><b>1%</b><span>Ongoing performance commission</span><small>Subject to existing agent eligibility requirements</small></div>
     </div>
-  </section>
-  <form id="gateForm"><h2>Ambassador login</h2><input type="password" id="gatePw" autocomplete="current-password" aria-label="Password" placeholder="Password"><button type="submit">Log in</button><p id="gateErr" role="alert"></p></form>
+    </section>
+    <form id="gateForm"><h2>Ambassador login</h2><input type="password" id="gatePw" autocomplete="current-password" aria-label="Password" placeholder="Password"><button type="submit">Log in</button><p id="gateErr" role="alert"></p></form>
+  </div>
 </div></div>
 <script>
 // Password check: LOCKED only decrypts with the right password (AES-GCM, key = PBKDF2), so no password is published.
