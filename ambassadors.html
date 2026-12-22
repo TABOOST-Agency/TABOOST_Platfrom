@@ -61,13 +61,13 @@
 <div id="modalBg"><div id="modal" role="dialog" aria-modal="true"></div></div>
 <div id="toasts" aria-live="polite"></div>
 
-<script src="js/manager-hub.js?v=202612221900"></script>
+<script src="js/manager-hub.js?v=202612222100"></script>
 <div id="gate"><form id="gateForm"><img src="images/taboost-genie.jpg" alt="TABOOST"><h2>Ambassadors</h2><p>Enter the ambassador password</p><input type="password" id="gatePw" autocomplete="off" autofocus placeholder="Password"><button type="submit">Unlock</button><p id="gateErr"></p></form></div>
 <script>
 // The pay terms are encrypted (AES-GCM, key = PBKDF2 of the password). Unlocking = decrypting them, so nothing here
 // reveals the terms or the password. Creator stats come from the same public CSV as the rest of the site.
 // Change the terms or the password with scripts/encrypt-ambassador-terms.ts, which rewrites the LOCKED line.
-var LOCKED={"iter":600000,"salt":"Wm/3aI/iObqjCViGUqbUQg==","iv":"dB2NhjTBfY4DUnxz","data":"WkdiOILEeyAjzAzFyJo672QIs3ASqaFuETGid1bQzxJgVrx5VFs9wYCFywMEeGYrM7umOZYlzMVD+c41o88QCwoXa/hd5ejZLxLIJW//6l9+WJ7g/5SkYjhF3Jus4KMnfBnEyIDr/YxlQwuqq2N64CSeF+bdec+XpMGCAVV9eYjRIHW8avxoOYnqAaht/xSQq+5uExIRwgz0DUix0UtJh7qm/Pjx1yj+CV8ZImds9qUOSPh503EfVxrxVZ6nh4E9gR2leRHSMs15wk68H46iA9ZGdajU5PLneZlZOfcIH/gUQti9Y2YZwp6oYNeKdBIjmeT2N4ZqaRjDgtCAXAOc16T+PAc9sm2yD/54s8xH46VfeObkR+Afb5MYtuIt/zUBCjgKdyHaKflWHa6HfqoZDSwp/uVupXIHDNAkvLB7UeDMfHAJwrneAExa8DGYVTjn4g8VBe2iXOflrrLncwSZp8741E5LO1auWarAouFxdTzXK2Dk0KYH7PdnGInUJpCppI89l+kMbyR/qLwJRqU7zprHIX7+i5J73MgpOBTt45bSV2gdEX8/f+R9oj+oCoLShdJYnAAy1SGak5oqFBGKvyGKgbqsLUN4agoqIaJFxjmB60p+pXFFzMy7NbGBbjbI4AmUNB56wFpzYBELDOi2gsfRVuQ024h1NC/eZy3Oz/EDnLnD4lyk2pAbgKDcEU4DSIqFc/I="};
+var LOCKED={"iter":600000,"salt":"0bvF427xTowtRKj2fxv8Bw==","iv":"U8FNfskzQ/crGP9Y","data":"6g9BOjUx/fbtOZDebCSsJY7sdDl9dor6ji0bqggXohpA4rdO9F3OU19bD7O38ktwdSQR99U/hn2qURQnfNqRnplNAGMYZOA1BV7cb9Zm2d0rWQ0ZBU9LWjDGSbyDxF40EvKGkDTdwTj+rR+vKRNiua1eH1Lg2VW3nRvpazoPMI85YoRXrDOg1vitFptn7wjhFL7kBpPLUISL8wfr+h1H+DcTCPHTl01Ig+ko+iOzWvmkucW0BO8s9wcdSp9bEnAfHcautjzo2ClD6dsSoDKLYUBka21HrvWaH1MDjVuMC2ZH2Qw3Fiu4raD8GaM87hbVEz3BYy2KlJvan5D9JfcykRrFuQzdWbvYdHyL/4elKn+HiyT8JSRW4DdQkio0ZWpa9sGzE61eQtQ8PalkfWWSjaO8TnWfATonmcbd4ThKUVoZI/GUmDKhhaqV04R9PQQNL8i033YqKYvNkPCGaUWqbk+yXxIaJXdDSQRWfP0vBEnkkGS7EGaDERLM3B3FCSkyaCfYJR5DET+9SwZagVqnfJbtLbD1MnV9lWtJEXZn4LpwFfFTVzBIIb1BS160fDLgTff5WMhdBYJwNCTjs1G9dhI52AXvvY9ico8PKeNgLKdZzjpNqzJqSBuEi4yZoCIyZfwD2rrXT2Uf0hnNUIoa9p78VpFbzzb+SPGD+C+D3Tp4caWekoS0wKKBorLrq8tfZd4pVrE="};
 var LS='amb_key_v1';
 function el(id){return document.getElementById(id)}
 function bytes(b64){return Uint8Array.from(atob(b64),function(c){return c.charCodeAt(0)})}

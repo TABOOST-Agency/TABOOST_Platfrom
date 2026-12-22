@@ -22,21 +22,22 @@ describe("team tabs", () => {
 });
 
 describe("ambassador tabs", () => {
-  const all = [creator(["DIEGO"]), creator(["DIEGO", "AARON"]), creator(["DYLAN"]), creator(["LEVI"]), creator([])];
-  test("Victoria and Diego", () => {
-    expect(core.AMBASSADORS.map((t: any) => t.label)).toEqual(["Victoria", "Diego"]);
+  const all = [creator(["DIEGO"]), creator(["DIEGO", "AARON"]), creator(["LEVI"]), creator([])];
+  test("Victoria only; Diego is a manager, not an ambassador", () => {
+    expect(core.AMBASSADORS.map((t: any) => t.label)).toEqual(["Victoria"]);
   });
-  test("All = ambassadors' creators only, shared creators included", () => {
-    expect(core.rosterOf(all, "*", true)).toHaveLength(3);
-    expect(core.rosterOf(all, "DIEGO", true)).toHaveLength(3);
-  });
-  test("Victoria is empty until the sheet names their creators, then fills by itself", () => {
+  test("no manager's creators leak in while the sheet names no ambassador", () => {
+    expect(core.rosterOf(all, "*", true)).toHaveLength(0);
     expect(core.rosterOf(all, "VICTORIA", true)).toHaveLength(0);
-    expect(core.rosterOf([...all, creator(["VICTORIA"])], "VICTORIA", true)).toHaveLength(1);
-    expect(core.rosterOf([...all, creator(["VICTORIA"])], "*", true)).toHaveLength(4);
   });
-  test("the Manager Hub's All and Other tabs are unchanged", () => {
-    expect(core.rosterOf(all, "*")).toHaveLength(5);
+  test("tabs fill once the sheet names Victoria, shared creators included", () => {
+    const more = [...all, creator(["VICTORIA"]), creator(["DIEGO", "VICTORIA"])];
+    expect(core.rosterOf(more, "VICTORIA", true)).toHaveLength(2);
+    expect(core.rosterOf(more, "*", true)).toHaveLength(2);
+  });
+  test("the Manager Hub still has Diego, All and Other", () => {
+    expect(core.rosterOf(all, "DIEGO")).toHaveLength(2);
+    expect(core.rosterOf(all, "*")).toHaveLength(4);
     expect(core.rosterOf(all, "OTHER")).toHaveLength(1);
   });
 });

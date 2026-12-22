@@ -186,8 +186,7 @@
   ];
   // Ambassadors page tabs. New ambassador = one line here; their creators are the sheet rows whose Agent is that name.
   var AMBASSADORS = [
-    { key: 'VICTORIA', label: 'Victoria', alias: ['VICTORIA'] },
-    { key: 'DIEGO', label: 'Diego', alias: ['DIEGO', 'DYLAN'] }
+    { key: 'VICTORIA', label: 'Victoria', alias: ['VICTORIA'] }
   ];
   function aliasesOf(list) { return [].concat.apply([], list.map(function (t) { return t.alias; })); }
   function teamOf(key, list) { return (list || TEAM).filter(function (t) { return t.key === key; })[0]; }
