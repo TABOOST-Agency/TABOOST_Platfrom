@@ -7,7 +7,7 @@
     "Oct 2026",
     "Nov 2026"
   ],
-  "generatedAt": "2026-12-23T18:08:31.378667Z",
+  "generatedAt": "2026-12-23T18:08:56.154830Z",
   "creators": [
     {
       "username": "stiansings",
@@ -3430,6 +3430,82 @@
       ]
     },
     {
+      "username": "zxrovvrl",
+      "diamondsHistory": [
+        0,
+        0,
+        2826.0,
+        5969.0,
+        3180.0,
+        23.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        111.2,
+        -46.7,
+        -99.3
+      ],
+      "tierHistory": [
+        null,
+        null,
+        null,
+        1,
+        1,
+        1
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        2,
+        1,
+        null
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        9.54,
+        20.15,
+        10.73,
+        0.08
+      ],
+      "bonusHistory": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
       "username": "strength_byalex",
       "diamondsHistory": [
         20873.0,
@@ -6671,6 +6747,82 @@
         0.58,
         1.68,
         2.27
+      ],
+      "bonusHistory": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "daysHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "hoursHistory": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "username": "#N/A",
+      "diamondsHistory": [
+        0,
+        0,
+        154.0,
+        159.0,
+        225.0,
+        0.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        3.2,
+        41.5,
+        -100.0
+      ],
+      "tierHistory": [
+        null,
+        null,
+        null,
+        1,
+        1,
+        1
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.52,
+        0.54,
+        0.76,
+        0.0
       ],
       "bonusHistory": [
         0,
@@ -23266,7 +23418,7 @@
       ]
     },
     {
-      "username": "b_j_25_xx_xx",
+      "username": "b.j.xx_",
       "diamondsHistory": [
         0.0,
         0.0,
