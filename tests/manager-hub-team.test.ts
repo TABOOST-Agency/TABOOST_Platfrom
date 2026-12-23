@@ -41,3 +41,27 @@ describe("ambassador tabs", () => {
     expect(core.rosterOf(all, "OTHER")).toHaveLength(1);
   });
 });
+
+describe("automatic ambassador links", () => {
+  const agents = "Agent User,,,,Creators TM\nVic@Example.com,Victoria,12/1/2026,0,0\nb@example.com,Bryton,8/1/2023,0,0\n";
+  const links = "Agent, Group ,CID,Creator\nvic@example.com,Agents,111,old.name\nvic@example.com,Agents,222,two\nb@example.com,Agents,333,three\n,,,\n";
+  const list = () => [
+    { cid: "111", user: "new.name", managers: [], manager: "", recruiter: "" },
+    { cid: "222", user: "two", managers: ["LEVI"], manager: "LEVI", recruiter: "" },
+    { cid: "333", user: "three", managers: ["BRYTON"], manager: "BRYTON", recruiter: "" },
+    { cid: "444", user: "four", managers: ["VICTORIA"], manager: "VICTORIA", recruiter: "" },
+    { cid: "", user: "blank", managers: [], manager: "", recruiter: "" },
+  ];
+  const users = (l: any[]) => core.rosterOf(l, "VICTORIA", true).map((c: any) => c.user);
+  test("creators under Victoria's Backstage login link by id, typed ones still count", () => {
+    const l = core.linkAmbassadors(list(), agents, links);
+    expect(users(l)).toEqual(["new.name", "two", "four"]);
+    expect(l[1].manager).toBe("LEVI + VICTORIA");
+    expect(l[2].manager).toBe("BRYTON");
+  });
+  test("running twice adds nothing, and missing files change nothing", () => {
+    const l = core.linkAmbassadors(core.linkAmbassadors(list(), agents, links), agents, links);
+    expect(l[0].managers).toEqual(["VICTORIA"]);
+    expect(users(core.linkAmbassadors(list(), "", ""))).toEqual(["four"]);
+  });
+});

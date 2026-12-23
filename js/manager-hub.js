@@ -1,5 +1,5 @@
 /* Manager Hub — roster + milestone watch for managers (Diego, Levi, …) and Marco.
- * Reads data/current.csv only (same file the creator dashboard + agent page use).
+ * Reads data/current.csv (same file the creator dashboard + agent page use).
  * Pure logic lives in window.ManagerHub.core so it can be unit-tested in node.
  * Auth/role gating is done by manager-dashboard.html, which calls ManagerHub.init().
  */
@@ -184,13 +184,35 @@
     { key: 'LEVI', label: 'Levi', alias: ['LEVI'] }, { key: 'DIEGO', label: 'Diego', alias: ['DIEGO', 'DYLAN'] },
     { key: 'OTHER', label: 'Other', alias: [] }
   ];
-  // Ambassadors page tabs. New ambassador = one line here; their creators are the sheet rows whose Agent is that name.
+  // Ambassadors page tabs. New ambassador = one line here. Their creators link themselves (linkAmbassadors below).
   var AMBASSADORS = [
     { key: 'VICTORIA', label: 'Victoria', alias: ['VICTORIA'] }
   ];
   function aliasesOf(list) { return [].concat.apply([], list.map(function (t) { return t.alias; })); }
   function teamOf(key, list) { return (list || TEAM).filter(function (t) { return t.key === key; })[0]; }
   function isTeam(c, aliases) { return c.managers.some(function (m) { return aliases.indexOf(m) >= 0; }) || aliases.indexOf(c.recruiter) >= 0; }
+
+  // Automatic creator -> ambassador link. The sheet's Agents-C tab lists each creator under the Backstage login that
+  // recruited them; the Agents tab says whose login it is. Matched on creator id, so a changed @ keeps its ambassador.
+  // Only ambassadors are linked here, and a name typed in the sheet's Agent column still counts.
+  function linkAmbassadors(creators, agentsText, linksText) {
+    var names = aliasesOf(AMBASSADORS), byLogin = {}, byCid = {};
+    parseCsv(agentsText || '').slice(1).forEach(function (x) {
+      var login = (x[0] || '').trim().toLowerCase(), name = (x[1] || '').trim().toUpperCase();
+      if (login && names.indexOf(name) >= 0) byLogin[login] = name;
+    });
+    parseCsv(linksText || '').slice(1).forEach(function (x) {
+      var name = byLogin[(x[0] || '').trim().toLowerCase()], cid = (x[2] || '').trim();
+      if (name && cid) byCid[cid] = name;
+    });
+    creators.forEach(function (c) {
+      var name = byCid[(c.cid || '').trim()];
+      if (!name || c.managers.indexOf(name) >= 0) return;
+      c.managers.push(name);
+      c.manager = c.managers.join(' + ');
+    });
+    return creators;
+  }
 
   // Creators on one tab. `amb` = Ambassadors page, where '*' means every ambassador's creators, not the whole agency.
   function rosterOf(all, name, amb) {
@@ -214,7 +236,7 @@
   var core = {
     parseCsv: parseCsv, normalizeHandle: normalizeHandle, parseCreators: parseCreators, milestonesFor: milestonesFor,
     snapshotOf: snapshotOf, signature: signature, managerNames: managerNames,
-    TEAM: TEAM, AMBASSADORS: AMBASSADORS, rosterOf: rosterOf, dia200: dia200, teamOf: teamOf, isTeam: isTeam,
+    TEAM: TEAM, AMBASSADORS: AMBASSADORS, rosterOf: rosterOf, dia200: dia200, teamOf: teamOf, isTeam: isTeam, linkAmbassadors: linkAmbassadors,
     BIG_SCORES: BIG_SCORES, ALL_SCORES: ALL_SCORES, DIA_BONUS: DIA_BONUS
   };
   root.ManagerHub = { core: core };
@@ -259,8 +281,14 @@
     }).then(function (text) {
       var parsed = parseCreators(text);
       S.all = parsed.creators; S.stamp = parsed.stamp;
+      if (!S.amb) return;
+      // A missing file only means no automatic links; the page still opens.
+      return Promise.all(['data/agents.csv', 'data/agents-dash-c.csv'].map(function (u) {
+        return fetch(u + '?v=' + Date.now()).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; });
+      })).then(function (t) { linkAmbassadors(S.all, t[0], t[1]); });
+    }).then(function () {
       return fetch('data/score_history.json?v=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; }).then(function (h) { S.hist = h; return parsed; });
+        .catch(function () { return null; }).then(function (h) { S.hist = h; });
     }).then(function () {
       S.canSwitch = !!opts.canSwitch;
       S.viewing = opts.manager;
