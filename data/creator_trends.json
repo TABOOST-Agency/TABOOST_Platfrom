@@ -7,7 +7,7 @@
     "Oct 2026",
     "Nov 2026"
   ],
-  "generatedAt": "2026-12-23T18:09:21.477063Z",
+  "generatedAt": "2026-12-24T01:23:25.590191Z",
   "creators": [
     {
       "username": "emileeannmiller",
@@ -1403,7 +1403,7 @@
         4,
         2
       ],
-      "tierCurrent": 2,
+      "tierCurrent": 3,
       "levelHistory": [
         5,
         5,
@@ -20150,6 +20150,82 @@
       ]
     },
     {
+      "username": "verseoxa",
+      "diamondsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        29759.0,
+        6949.0,
+        7759.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        0,
+        -76.6,
+        11.7
+      ],
+      "tierHistory": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        1,
+        0,
+        2
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.0,
+        133.92,
+        31.27,
+        34.92
+      ],
+      "bonusHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "daysHistory": [
+        0,
+        0,
+        0,
+        8,
+        9,
+        13
+      ],
+      "hoursHistory": [
+        0,
+        0,
+        0,
+        21,
+        17,
+        39
+      ]
+    },
+    {
       "username": "boundmanlove",
       "diamondsHistory": [
         1604.0,
@@ -23519,7 +23595,7 @@
         6,
         5
       ],
-      "tierCurrent": 5,
+      "tierCurrent": 6,
       "levelHistory": [
         5,
         5,
@@ -63698,82 +63774,6 @@
       ]
     },
     {
-      "username": "shopwithkaybae",
-      "diamondsHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "growthRates": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "tierHistory": [
-        1,
-        1,
-        1,
-        1,
-        1,
-        1
-      ],
-      "tierCurrent": 1,
-      "levelHistory": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "rewardsHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "revenueHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "bonusHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "daysHistory": [
-        0,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
-      "hoursHistory": [
-        0,
-        0,
-        1,
-        0,
-        0,
-        0
-      ]
-    },
-    {
       "username": "kayleecapo",
       "diamondsHistory": [
         248.0,
@@ -66510,7 +66510,7 @@
       ]
     },
     {
-      "username": "untvldofficial",
+      "username": "#N/A",
       "diamondsHistory": [
         328446.0,
         76418.0,
@@ -77600,82 +77600,6 @@
         0,
         0,
         0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "username": "shopwithkaybae",
-      "diamondsHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "growthRates": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "tierHistory": [
-        1,
-        1,
-        1,
-        1,
-        1,
-        1
-      ],
-      "tierCurrent": 1,
-      "levelHistory": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "rewardsHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "revenueHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "bonusHistory": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      ],
-      "daysHistory": [
-        0,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
-      "hoursHistory": [
-        0,
-        0,
-        1,
         0,
         0,
         0
@@ -98759,7 +98683,7 @@
         2,
         2
       ],
-      "tierCurrent": 1,
+      "tierCurrent": 2,
       "levelHistory": [
         null,
         null,
@@ -99871,6 +99795,82 @@
         0,
         0,
         0
+      ]
+    },
+    {
+      "username": "verseoxa",
+      "diamondsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        29759.0,
+        6949.0,
+        7759.0
+      ],
+      "growthRates": [
+        0,
+        0,
+        0,
+        0,
+        -76.6,
+        11.7
+      ],
+      "tierHistory": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "tierCurrent": 1,
+      "levelHistory": [
+        null,
+        null,
+        null,
+        1,
+        0,
+        2
+      ],
+      "rewardsHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "revenueHistory": [
+        0.0,
+        0.0,
+        0.0,
+        133.92,
+        31.27,
+        34.92
+      ],
+      "bonusHistory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "daysHistory": [
+        0,
+        0,
+        0,
+        8,
+        9,
+        13
+      ],
+      "hoursHistory": [
+        0,
+        0,
+        0,
+        21,
+        17,
+        39
       ]
     },
     {
@@ -101419,7 +101419,7 @@
         4,
         3
       ],
-      "tierCurrent": 1,
+      "tierCurrent": 2,
       "levelHistory": [
         null,
         null,
@@ -113174,7 +113174,7 @@
       ]
     },
     {
-      "username": "gabbiediana",
+      "username": "#N/A",
       "diamondsHistory": [
         0,
         0,
