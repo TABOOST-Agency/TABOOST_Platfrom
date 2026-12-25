@@ -1,5 +1,5 @@
 // Taboost Agency - Complete Creator Data
-// Generated: 2026-12-24T01:24:03.896Z
+// Generated: 2026-12-25T18:08:39.619Z
 // Total: 1212 creators
 
 const creatorsData = [
@@ -1354,8 +1354,8 @@ const creatorsData = [
     "tierStatus": "Up",
     "tierLastMonth": "3",
     "growthPercent": 0,
-    "earned": 50000,
-    "gifted": 35000,
+    "earned": 54000,
+    "gifted": 39000,
     "running": "15,000",
     "multiply": "1x",
     "unlocked": "15,000",
@@ -2234,8 +2234,8 @@ const creatorsData = [
     "tierStatus": "-",
     "tierLastMonth": "2",
     "growthPercent": 0,
-    "earned": 173000,
-    "gifted": 163000,
+    "earned": 176000,
+    "gifted": 166000,
     "running": "10,000",
     "multiply": "-",
     "unlocked": "0",
@@ -2874,8 +2874,8 @@ const creatorsData = [
     "tierStatus": "Down",
     "tierLastMonth": "3",
     "growthPercent": 0,
-    "earned": 101000,
-    "gifted": 96000,
+    "earned": 102000,
+    "gifted": 97000,
     "running": "5,000",
     "multiply": "1x",
     "unlocked": "5,000",
@@ -48487,7 +48487,7 @@ const creatorsData = [
 
 const taboostData = {
   creators: creatorsData,
-  lastUpdated: "2026-12-24T01:24:03.896Z",
+  lastUpdated: "2026-12-25T18:08:39.619Z",
   getAllCreators: function() { return this.creators; },
   getCreator: function(username) { return this.creators.find(c => c.username === username.toLowerCase()); },
   loadFromCSV: async function() { return this.creators; }
