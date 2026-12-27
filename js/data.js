@@ -1,5 +1,5 @@
 // Taboost Agency - Complete Creator Data
-// Generated: 2026-12-27T18:08:38.698Z
+// Generated: 2026-12-27T18:09:03.644Z
 // Total: 1203 creators
 
 const creatorsData = [
@@ -48127,7 +48127,7 @@ const creatorsData = [
 
 const taboostData = {
   creators: creatorsData,
-  lastUpdated: "2026-12-27T18:08:38.698Z",
+  lastUpdated: "2026-12-27T18:09:03.644Z",
   getAllCreators: function() { return this.creators; },
   getCreator: function(username) { return this.creators.find(c => c.username === username.toLowerCase()); },
   loadFromCSV: async function() { return this.creators; }
