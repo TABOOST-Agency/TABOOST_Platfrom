@@ -56,7 +56,18 @@ function buildAmbassadors(people, links) {
   return out;
 }
 
+// GitHub answers 409 when another commit lands between our read and our write (the site's own update job does that
+// right after a sheet sync). Read again and retry.
 function pushAmbassadors(content) {
+  for (let attempt = 1; ; attempt++) {
+    const result = pushAmbassadorsOnce(content);
+    if (result !== 'conflict') return result;
+    if (attempt === 4) throw new Error('GitHub write failed: 409, four times');
+    Utilities.sleep(attempt * 5000);
+  }
+}
+
+function pushAmbassadorsOnce(content) {
   const props = PropertiesService.getScriptProperties(), token = props.getProperty('GITHUB_TOKEN');
   if (!token) throw new Error('Script property GITHUB_TOKEN is missing');
   const url = 'https://api.github.com/repos/' + (props.getProperty('GITHUB_OWNER') || 'ceyre-boop') + '/' +
@@ -73,6 +84,7 @@ function pushAmbassadors(content) {
   } else if (old.getResponseCode() !== 404) throw new Error('GitHub read failed: ' + old.getResponseCode());
   const res = UrlFetchApp.fetch(url, { method: 'put', headers: headers, contentType: 'application/json',
     payload: JSON.stringify(body), muteHttpExceptions: true });
+  if (res.getResponseCode() === 409) return 'conflict';
   if (res.getResponseCode() !== 200 && res.getResponseCode() !== 201) throw new Error('GitHub write failed: ' + res.getResponseCode());
   return 'pushed';
 }

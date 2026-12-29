@@ -66,3 +66,26 @@ describe("page", () => {
     }
   });
 });
+
+describe("push", () => {
+  const src = readFileSync(join(root, "scripts", "ambassadors-sync.gs"), "utf8");
+  const push = (writes: number[]) => {
+    const res = (code: number) => ({ getResponseCode: () => code, getContentText: () => "{}" });
+    let reads = 0;
+    const fn = new Function("PropertiesService", "UrlFetchApp", "Utilities", src + "; return pushAmbassadors;")(
+      { getScriptProperties: () => ({ getProperty: (k: string) => (k === "GITHUB_TOKEN" ? "x" : null) }) },
+      { fetch: (_: string, o: any) => (o.method === "put" ? res(writes.shift()!) : (reads++, res(404))) },
+      { sleep() {}, base64Encode: (s: string) => s, Charset: {} },
+    );
+    return { run: () => fn("[]"), reads: () => reads };
+  };
+  test("a 409 is read again and retried", () => {
+    const p = push([409, 201]);
+    expect(p.run()).toBe("pushed");
+    expect(p.reads()).toBe(2);
+  });
+  test("it gives up loudly", () => {
+    expect(push([409, 409, 409, 409]).run).toThrow("409");
+    expect(push([500]).run).toThrow("500");
+  });
+});
