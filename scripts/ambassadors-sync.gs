@@ -1,9 +1,8 @@
 // ============================================================================
 // AMBASSADORS SYNC: Live Data sheet -> data/ambassadors.json -> live.taboost.me/ambassadors.html
 // ============================================================================
-// Add as its own file in the Apps Script project of the Live Data sheet. It shares nothing with the other
-// files there except the script property GITHUB_TOKEN. Run syncAmbassadors once by hand, then
-// startAmbassadorsHourly once so it keeps itself up to date.
+// Its own file ("Ambassadors") in the Apps Script project of the Live Data sheet ("LIVE APP UPDATE").
+// syncCreatorSheetsToGitHub in Code.gs calls syncAmbassadors first, so it runs with every sync, daily or by hand.
 //
 // PRIVATE: the Ambassadors tab holds PayPal emails, phone numbers and pay, and this repo is PUBLIC.
 // Only the short name and each ambassador's creators (id + @) may leave the sheet. Never export the whole tab.
@@ -87,11 +86,4 @@ function pushAmbassadorsOnce(content) {
   if (res.getResponseCode() === 409) return 'conflict';
   if (res.getResponseCode() !== 200 && res.getResponseCode() !== 201) throw new Error('GitHub write failed: ' + res.getResponseCode());
   return 'pushed';
-}
-
-function startAmbassadorsHourly() {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'syncAmbassadors') ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger('syncAmbassadors').timeBased().everyHours(1).create();
 }
