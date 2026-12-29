@@ -184,7 +184,8 @@
     { key: 'LEVI', label: 'Levi', alias: ['LEVI'] }, { key: 'DIEGO', label: 'Diego', alias: ['DIEGO', 'DYLAN'] },
     { key: 'OTHER', label: 'Other', alias: [] }
   ];
-  // Ambassadors page tabs. New ambassador = one line here. Their creators link themselves (linkAmbassadors below).
+  // Ambassadors page tabs. They come from the sheet's Ambassadors tab (useAmbassadorSheet below); this list is only
+  // the fallback until that tab has a real ambassador in it.
   var AMBASSADORS = [
     { key: 'VICTORIA', label: 'Victoria', alias: ['VICTORIA'] }
   ];
@@ -214,6 +215,32 @@
     return creators;
   }
 
+  // The sheet's Ambassadors + Ambassadors-C tabs, exported without emails by scripts/ambassadors-sync.gs:
+  // [{ name, creators: [{ cid, user }] }]. Once it names anyone it is the only source: tabs and links come from it,
+  // and manager names are dropped, so an ambassador called Marco does not pick up manager Marco's creators.
+  function useAmbassadorSheet(creators, list) {
+    if (!Array.isArray(list)) return false;
+    list = list.filter(function (a) { return a && a.name; });
+    if (!list.length) return false;
+    var byCid = {}, byUser = {};
+    var add = function (map, id, key) { if (id) { map[id] = map[id] || []; if (map[id].indexOf(key) < 0) map[id].push(key); } };
+    AMBASSADORS.splice(0, AMBASSADORS.length);
+    list.forEach(function (a) {
+      var key = String(a.name).trim().toUpperCase();
+      AMBASSADORS.push({ key: key, label: String(a.name).trim(), alias: [key] });
+      (a.creators || []).forEach(function (c) {
+        if (c.cid) add(byCid, String(c.cid), key); else add(byUser, String(c.user || '').toLowerCase(), key);
+      });
+    });
+    creators.forEach(function (c) {
+      c.managers = (byCid[(c.cid || '').trim()] || []).slice();
+      (byUser[c.user.toLowerCase()] || []).forEach(function (k) { if (c.managers.indexOf(k) < 0) c.managers.push(k); });
+      c.manager = c.managers.join(' + ');
+      c.recruiter = '';
+    });
+    return true;
+  }
+
   // Creators on one tab. `amb` = Ambassadors page, where '*' means every ambassador's creators, not the whole agency.
   function rosterOf(all, name, amb) {
     var list = amb ? AMBASSADORS : TEAM, t = teamOf(name, list);
@@ -236,7 +263,7 @@
   var core = {
     parseCsv: parseCsv, normalizeHandle: normalizeHandle, parseCreators: parseCreators, milestonesFor: milestonesFor,
     snapshotOf: snapshotOf, signature: signature, managerNames: managerNames,
-    TEAM: TEAM, AMBASSADORS: AMBASSADORS, rosterOf: rosterOf, dia200: dia200, teamOf: teamOf, isTeam: isTeam, linkAmbassadors: linkAmbassadors,
+    TEAM: TEAM, AMBASSADORS: AMBASSADORS, rosterOf: rosterOf, dia200: dia200, teamOf: teamOf, isTeam: isTeam, linkAmbassadors: linkAmbassadors, useAmbassadorSheet: useAmbassadorSheet,
     BIG_SCORES: BIG_SCORES, ALL_SCORES: ALL_SCORES, DIA_BONUS: DIA_BONUS
   };
   root.ManagerHub = { core: core };
@@ -282,6 +309,10 @@
       var parsed = parseCreators(text);
       S.all = parsed.creators; S.stamp = parsed.stamp;
       if (!S.amb) return;
+      return fetch('data/ambassadors.json?v=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }).then(function (list) {
+      if (!S.amb || useAmbassadorSheet(S.all, list)) return;
       // A missing file only means no automatic links; the page still opens.
       return Promise.all(['data/agents.csv', 'data/agents-dash-c.csv'].map(function (u) {
         return fetch(u + '?v=' + Date.now()).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; });
