@@ -1,5 +1,5 @@
 // Taboost Agency - Complete Creator Data
-// Generated: 2026-12-31T07:17:22.821Z
+// Generated: 2026-12-31T18:08:32.992Z
 // Total: 1203 creators
 
 const creatorsData = [
@@ -674,11 +674,11 @@ const creatorsData = [
     "tierStatus": "Down",
     "tierLastMonth": "7",
     "growthPercent": 0,
-    "earned": 278800,
+    "earned": 313800,
     "gifted": 272000,
-    "running": "6,800",
+    "running": "41,800",
     "multiply": "1x",
-    "unlocked": "6,800",
+    "unlocked": "41,800",
     "daysMonth": 0,
     "hoursMonth": 0,
     "rewardsMonth": "$0.00"
@@ -48127,7 +48127,7 @@ const creatorsData = [
 
 const taboostData = {
   creators: creatorsData,
-  lastUpdated: "2026-12-31T07:17:22.821Z",
+  lastUpdated: "2026-12-31T18:08:32.992Z",
   getAllCreators: function() { return this.creators; },
   getCreator: function(username) { return this.creators.find(c => c.username === username.toLowerCase()); },
   loadFromCSV: async function() { return this.creators; }
